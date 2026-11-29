@@ -118,6 +118,7 @@ export const useView = create<ViewState>()((set) => ({ screen: "workspace", set:
 interface ComposerState {
   draft: string;
   quote?: string;
+  quoteFrom?: string; // where the highlighted text came from, e.g. "L03 p.12"
   autoSend?: string;
   set: (p: Partial<Omit<ComposerState, "set">>) => void;
 }

@@ -132,7 +132,7 @@ export function ClaudePanel({ slug }: { slug: string }) {
   }, [items, mod, slug]);
 
   const send = useCallback(
-    async (text: string, quote?: string) => {
+    async (text: string, quote?: string, quoteFrom?: string) => {
       if (!text.trim() || busy) return;
       if (useBridge.getState().status !== "connected") {
         await check();
@@ -141,15 +141,15 @@ export function ClaudePanel({ slug }: { slug: string }) {
       const v = useView.getState();
       const it = items.find((i) => i.id === v.itemId);
       const whereNow = v.screen === "quiz" ? "Quiz" : it ? `${itemShort(it)}${v.mode === "notes" ? " · notes" : ` · p.${v.page ?? 1}`}` : "Workspace";
-      pushMsg(slug, { id: crypto.randomUUID(), role: "user", text, quote, where: whereNow });
+      pushMsg(slug, { id: crypto.randomUUID(), role: "user", text, quote, quoteFrom, where: whereNow });
       const aid = crypto.randomUUID();
       pushMsg(slug, { id: aid, role: "assistant", text: "", actions: [] });
-      composer.set({ draft: "", quote: undefined });
+      composer.set({ draft: "", quote: undefined, quoteFrom: undefined });
       setBusy(true);
       scrollDown();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
-      const message = (quote ? `About this text on the slide:\n"""${quote}"""\n\n` : "") + text;
+      const message = (quote ? `The student highlighted this (from ${quoteFrom || "the screen"}):\n"""${quote}"""\n\n` : "") + text;
       try {
         await streamChat(
           { message, context: await buildContext(), sessionId: useStudy.getState().chats[slug]?.sessionId },
@@ -188,9 +188,37 @@ export function ClaudePanel({ slug }: { slug: string }) {
     if (composer.autoSend && open) {
       const t = composer.autoSend;
       composer.set({ autoSend: undefined });
-      send(t, composer.quote);
+      send(t, composer.quote, composer.quoteFrom);
     }
   }, [composer.autoSend, open, send, composer]);
+
+  // Highlight text anywhere it's marked quotable (slides, notes, chat, quizzes)
+  // and it's attached to the next message as a reference.
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const onSel = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const sel = window.getSelection();
+        const text = sel?.toString().replace(/\s+/g, " ").trim() ?? "";
+        if (!sel || sel.isCollapsed || text.length < 2) return;
+        const node = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement;
+        if (!node || node.closest("[data-composer]")) return;
+        const src = node.closest<HTMLElement>("[data-quote-source]");
+        if (!src) return;
+        let from = src.dataset.quoteSource ?? "";
+        const page = node.closest<HTMLElement>("[data-page]")?.dataset.page;
+        if (page && src.dataset.quotePages !== undefined) from = `${from} p.${page}`;
+        if (node.closest('[data-role="user"]')) from = "your message";
+        useComposer.getState().set({ quote: text.slice(0, 2000), quoteFrom: from });
+      }, 220);
+    };
+    document.addEventListener("selectionchange", onSel);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("selectionchange", onSel);
+    };
+  }, []);
 
   useEffect(() => {
     if (open && composer.draft) inputRef.current?.focus();
@@ -250,7 +278,7 @@ export function ClaudePanel({ slug }: { slug: string }) {
             </div>
 
             {/* Messages */}
-            <div ref={listRef} className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-5">
+            <div ref={listRef} data-quote-source="Claude's reply" className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-5">
               {status === "offline" && <ConnectCard onRetry={check} />}
               {messages.length === 0 && status !== "offline" && (
                 <div className="pt-6">
@@ -296,22 +324,39 @@ export function ClaudePanel({ slug }: { slug: string }) {
                   ))}
                 </div>
               )}
-              <div className="rounded-[14px] border border-line bg-surface-2 shadow-[var(--shadow-1)] transition-colors focus-within:border-line-2">
+              <div data-composer className="rounded-[14px] border border-line bg-surface-2 shadow-[var(--shadow-1)] transition-colors focus-within:border-line-2">
                 <div className="flex items-center gap-1.5 px-3 pt-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-1.5 py-[3px] font-mono text-[10.5px] tracking-[0.02em] text-muted">
                     <span className="size-1.5 rounded-full bg-accent" />
                     {where}
                   </span>
-                  {composer.quote && (
-                    <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-[3px] text-[11.5px] text-ink-2">
-                      <Quote size={11} className="shrink-0 text-muted" />
-                      <span className="truncate">{composer.quote}</span>
-                      <button className="shrink-0 text-muted hover:text-ink" onClick={() => composer.set({ quote: undefined })} aria-label="Remove quote">
-                        <X size={11} />
-                      </button>
-                    </span>
-                  )}
                 </div>
+                <AnimatePresence initial={false}>
+                  {composer.quote && (
+                    <motion.div
+                      key={composer.quote}
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto", transition: { duration: 0.2, ease: EASE_OUT } }}
+                      exit={{ opacity: 0, height: 0, transition: { duration: 0.12 } }}
+                      className="overflow-hidden px-3 pt-2"
+                    >
+                      <div className="flex items-start gap-2 rounded-[10px] border border-line bg-surface px-2.5 py-2">
+                        <Quote size={12} className="mt-[3px] shrink-0 text-muted" />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-faint">Referencing {composer.quoteFrom}</div>
+                          <div className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-ink-2">{composer.quote}</div>
+                        </div>
+                        <button
+                          className="shrink-0 rounded p-0.5 text-muted hover:bg-sunken hover:text-ink"
+                          onClick={() => composer.set({ quote: undefined, quoteFrom: undefined })}
+                          aria-label="Remove reference"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
                 <textarea
                   ref={inputRef}
                   value={composer.draft}
@@ -319,7 +364,7 @@ export function ClaudePanel({ slug }: { slug: string }) {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
-                      send(composer.draft, composer.quote);
+                      send(composer.draft, composer.quote, composer.quoteFrom);
                     }
                   }}
                   rows={2}
@@ -341,7 +386,7 @@ export function ClaudePanel({ slug }: { slug: string }) {
                         composer.draft.trim() ? "bg-accent text-white" : "bg-sunken text-faint",
                       )}
                       disabled={!composer.draft.trim()}
-                      onClick={() => send(composer.draft, composer.quote)}
+                      onClick={() => send(composer.draft, composer.quote, composer.quoteFrom)}
                       aria-label="Send"
                     >
                       <ArrowUp size={15} />
@@ -448,10 +493,14 @@ function Message({
       <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
+        data-role="user"
         className="ml-8 flex flex-col items-end gap-1"
       >
         {m.quote && (
-          <div className="max-w-full truncate border-r-2 border-line-2 pr-2 text-[12px] italic text-muted">“{m.quote}”</div>
+          <div className="max-w-full border-r-2 border-line-2 pr-2 text-right">
+            {m.quoteFrom && <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-faint">{m.quoteFrom}</div>}
+            <div className="line-clamp-2 text-[12px] italic text-muted">“{m.quote}”</div>
+          </div>
         )}
         <div className="rounded-[12px] rounded-br-[4px] bg-sunken px-3 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap">{m.text}</div>
         {m.where && <div className="font-mono text-[10px] tracking-[0.04em] text-faint">{m.where}</div>}

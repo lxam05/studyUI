@@ -6,6 +6,8 @@ A personal revision workspace: lecture slides, Obsidian notes and Claude-made pr
 - **Reader** – Slides / Split / Notes. The app tracks the page you're on (dwell ≥3s counts as seen). Select slide text → "Ask Claude about this".
 - **Claude** (⌘J) – sees your module, lecture, page and that page's text with every message. It can open a page for you, pin notes, and create quizzes onto the workspace.
 - **Quizzes** – probe-style: answer, rate confidence, think out loud, Claude grades and names the misconception, then "Fix my gaps".
+- **Highlight to reference** – select text in the slides, notes, a quiz or Claude's own reply and it's attached to your next message, labelled with where it came from.
+- **Your rules** – `bridge/CLAUDE.md` holds the rules Claude follows (short answers, answer from the slides). Edit it any time; it applies on the next message.
 - **Search** (⌘K) – every slide in the module.
 
 ## Claude uses your subscription, not an API key

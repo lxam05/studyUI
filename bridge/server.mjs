@@ -24,6 +24,17 @@ const allowOrigin = (o) => !!o && ORIGINS.includes(o);
 const CWD = path.join(os.homedir(), ".study-bridge");
 fs.mkdirSync(CWD, { recursive: true });
 
+// Your rules for Claude, read fresh on every request so edits apply immediately.
+const RULES_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), "CLAUDE.md");
+function rules() {
+  try {
+    const text = fs.readFileSync(RULES_FILE, "utf8").trim();
+    return text ? `\n\n<student_rules>\nThe student's own rules. Follow them over the guidance above when they conflict.\n${text}\n</student_rules>` : "";
+  } catch {
+    return "";
+  }
+}
+
 const pageCache = new Map();
 async function lecturePages(origin, slug, id) {
   const key = `${origin}|${slug}|${id}`;
@@ -40,6 +51,7 @@ The student studies one lecture PDF at a time, reads the lecture notes, then pra
 Every message arrives with a <view> block saying exactly what is on their screen: the module, the lecture, the PDF page they are on, and that page's text. Treat it as what "this", "here" and "this slide" refer to. Never ask them which page they're on.
 
 How to help:
+- If the message includes text the student highlighted, that exact text is what "this" refers to. Answer about it specifically.
 - Be brief and concrete. Plain sentences, short paragraphs, markdown and LaTeX ($...$) welcome. No preamble.
 - Teach one reasoning step at a time. Start from what they already hold, add one step, and end an explanation with a single short check question when it helps.
 - When another page explains something better, call open_page to take them there and say why in one line.
@@ -159,7 +171,7 @@ async function chat(req, res, body) {
       options: {
         model: MODEL,
         cwd: CWD,
-        systemPrompt: SYSTEM,
+        systemPrompt: SYSTEM + rules(),
         settingSources: [],
         tools: [],
         mcpServers: { study: buildTools(body.context, emit) },
@@ -212,7 +224,7 @@ Confidence: ${body.confidence ?? "not given"}`;
       prompt,
       options: {
         model: MODEL, cwd: CWD, settingSources: [], tools: [], maxTurns: 3, persistSession: false,
-        systemPrompt: "You grade university Information Security answers fairly and briefly.",
+        systemPrompt: "You grade university Information Security answers fairly and briefly, judging against the lecture slides." + rules(),
         outputFormat: { type: "json_schema", schema: GRADE_SCHEMA },
       },
     })) {

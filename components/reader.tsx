@@ -9,7 +9,7 @@ import { PdfViewer, type PdfViewerHandle } from "./pdf-viewer";
 import { Markdown, type StudyLink } from "./markdown";
 import { useModule } from "./module-context";
 import { Sparkbars } from "./sparkbars";
-import { SEEN_SECS, getNotes, itemHref, itemLabel, pdfSource } from "@/lib/content";
+import { SEEN_SECS, getNotes, itemHref, itemLabel, itemShort, pdfSource } from "@/lib/content";
 import { progressKey, useComposer, useStudy, useView } from "@/lib/store";
 import type { Item } from "@/lib/types";
 
@@ -126,7 +126,8 @@ export function Reader({ slug, item }: { slug: string; item: Item }) {
 
   const ask = (prompt: string, quote?: string) => {
     openClaude();
-    composer({ draft: prompt, quote, autoSend: undefined });
+    // Keep whatever text is already highlighted as the reference.
+    composer(quote ? { draft: prompt, quote, autoSend: undefined } : { draft: prompt, autoSend: undefined });
   };
 
   return (
@@ -222,7 +223,11 @@ export function Reader({ slug, item }: { slug: string; item: Item }) {
         )}
 
         {hasPdf && mode !== "notes" && (
-          <div className={clsx("relative min-w-0 bg-canvas", mode === "split" ? "w-[55%] border-r border-line" : "flex-1")}>
+          <div
+            data-quote-source={itemShort(item)}
+            data-quote-pages
+            className={clsx("relative min-w-0 bg-canvas", mode === "split" ? "w-[55%] border-r border-line" : "flex-1")}
+          >
             {src && (
               <PdfViewer
                 ref={viewer}
@@ -245,7 +250,7 @@ export function Reader({ slug, item }: { slug: string; item: Item }) {
                   className="btn btn-primary press z-50 shadow-[var(--shadow-lift)]"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
-                    ask("Explain this: ", sel.text);
+                    ask("Explain this. ");
                     setSel(null);
                   }}
                 >
@@ -257,7 +262,7 @@ export function Reader({ slug, item }: { slug: string; item: Item }) {
         )}
 
         {mode !== "slides" && (
-          <div className="scroll-thin min-w-0 flex-1 overflow-y-auto">
+          <div data-quote-source={`${itemShort(item)} notes`} className="scroll-thin min-w-0 flex-1 overflow-y-auto">
             <div className={clsx("mx-auto px-8 pb-32 pt-10", mode === "split" ? "max-w-[640px]" : "max-w-[720px]")}>
               {!notes && <div className="skeleton h-8 w-2/3 rounded-md" />}
               <Markdown source={notes} slug={slug} items={items} current={item} className="prose-notes" onLink={onLink} />

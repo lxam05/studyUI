@@ -487,7 +487,7 @@ const NoteNode = memo(function NoteNode({ data, selected }: NodeProps<Node<NoteD
         </span>
       </div>
       <div className="mt-2 text-[14.5px] font-medium leading-snug tracking-[-0.02em]">{note.title}</div>
-      <div className={clsx("nowheel relative mt-2 overflow-hidden", selected ? "scroll-thin max-h-[320px] overflow-y-auto" : "max-h-[96px]")}>
+      <div data-quote-source="pinned note" className={clsx("nowheel relative mt-2 overflow-hidden", selected ? "scroll-thin max-h-[320px] overflow-y-auto" : "max-h-[96px]")}>
         <Markdown source={note.markdown} slug={slug} items={items} obsidian={false} className="prose-notes prose-chat !text-[12.5px]" />
         {!selected && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-surface to-transparent" />}
       </div>

@@ -85,6 +85,7 @@ export interface ChatMsg {
   text: string;
   actions?: ChatAction[];
   quote?: string;
+  quoteFrom?: string;
   where?: string;
   error?: string;
 }
