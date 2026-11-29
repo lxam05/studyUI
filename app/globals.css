@@ -350,6 +350,17 @@ input:focus-visible,
 .react-flow__edge.edge-note .react-flow__edge-path {
   stroke: var(--faint);
 }
+/* Hovering a card: dim every line except the ones touching it. Toggled on the DOM, not through React. */
+.react-flow__edge {
+  transition: opacity 150ms;
+}
+.edges-dim .react-flow__edge:not(.lit) {
+  opacity: 0.18;
+}
+.react-flow__edge.lit .react-flow__edge-path {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
 .react-flow__selection {
   background: color-mix(in srgb, var(--accent) 6%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);

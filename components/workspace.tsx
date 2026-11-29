@@ -65,7 +65,6 @@ function Canvas({ slug }: { slug: string }) {
   const positions = useStudy((s) => s.positions);
   const progress = useStudy((s) => s.progress);
   const setView = useView((s) => s.set);
-  const [hover, setHover] = useState<string | null>(null);
   const flow = useReactFlow();
   const wrap = useRef<HTMLDivElement>(null);
 
@@ -156,16 +155,26 @@ function Canvas({ slug }: { slug: string }) {
         .filter((n) => n.slug === m.slug)
         .forEach((n) => has(n.lectureId) && e.push({ id: k(`nt:${n.id}`), source: k(`note:${n.id}`), target: k(`item:${n.lectureId}`), className: "edge-note", sourceHandle: "t", targetHandle: "b" }));
     }
-    return e.map((x) => {
-      const lit = hover && (x.source === hover || x.target === hover);
-      return {
-        ...x,
-        animated: false,
-        style: hover ? { opacity: lit ? 1 : 0.18, stroke: lit ? "var(--accent)" : undefined, strokeWidth: lit ? 1.6 : undefined, transition: "opacity 150ms" } : { transition: "opacity 150ms" },
-        zIndex: lit ? 1 : 0,
-      };
-    });
-  }, [mods, allQuizzes, allNotes, hover]);
+    return e;
+  }, [mods, allQuizzes, allNotes]);
+
+  /** Light up a card's lines by toggling classes on the DOM, so hovering re-renders nothing. */
+  const hoverOn = useCallback(
+    (id: string) => {
+      const root = wrap.current;
+      if (!root) return;
+      root.classList.add("edges-dim");
+      for (const x of edges)
+        if (x.source === id || x.target === id) root.querySelector(`.react-flow__edge[data-id="${CSS.escape(x.id)}"]`)?.classList.add("lit");
+    },
+    [edges],
+  );
+  const hoverOff = useCallback(() => {
+    const root = wrap.current;
+    if (!root) return;
+    root.classList.remove("edges-dim");
+    root.querySelectorAll(".react-flow__edge.lit").forEach((el) => el.classList.remove("lit"));
+  }, []);
 
   /** Glide the camera to a module: its full width in view, title card at the top. */
   const focus = useCallback(
@@ -231,8 +240,8 @@ function Canvas({ slug }: { slug: string }) {
         }}
         onNodesDelete={onNodesDelete}
         onBeforeDelete={async ({ nodes }) => ({ nodes: nodes.filter((n) => n.type === "quiz" || n.type === "note"), edges: [] })}
-        onNodeMouseEnter={(_, n) => setHover(n.id)}
-        onNodeMouseLeave={() => setHover(null)}
+        onNodeMouseEnter={(_, n) => hoverOn(n.id)}
+        onNodeMouseLeave={hoverOff}
         onNodeClick={(_, n) => {
           if (n.type === "module") {
             const s = (n.data as ModuleNodeData).mod.slug;
@@ -244,6 +253,7 @@ function Canvas({ slug }: { slug: string }) {
           if (n.type === "lecture" || n.type === "exam") router.push(itemHref((n.data as LectureData).slug, (n.data as LectureData).item));
           if (n.type === "quiz") router.push(`/m/${(n.data as QuizData).slug}/quiz/${(n.data as QuizData).quiz.id}`);
         }}
+        onlyRenderVisibleElements
         minZoom={0.05}
         maxZoom={1.6}
         proOptions={{ hideAttribution: true }}
