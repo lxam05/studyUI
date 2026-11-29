@@ -81,14 +81,14 @@ function buildTools(ctx, emit) {
         return ok(`Opened ${a.lectureId} p.${a.page}.`);
       }),
 
-      tool("read_pages", "Read the extracted slide text of a lecture's PDF pages.", {
+      tool("read_pages", "Read the extracted slide text of a lecture's PDF pages (at most 10 per call).", {
         lectureId: z.string(),
         from: z.number().int().min(1),
         to: z.number().int().min(1),
       }, async (a) => {
         checkId(a.lectureId);
         const pages = await lecturePages(ctx.origin, ctx.module.slug, a.lectureId);
-        const to = Math.min(a.to, pages.length, a.from + 24);
+        const to = Math.min(a.to, pages.length, a.from + 9); // at most 10 slides per call
         const out = [];
         for (let p = a.from; p <= to; p++) out.push(`--- ${a.lectureId} p.${p} ---\n${pages[p - 1]}`);
         return ok(out.join("\n\n") || "No pages in that range.");
@@ -151,9 +151,16 @@ const TOOL_NAMES = ["open_page", "read_pages", "search_module", "create_quiz", "
 
 function viewBlock(ctx) {
   const v = ctx.view ?? {};
-  const items = (ctx.module?.items ?? []).map((i) => `${i.id}: ${i.kind === "exam" ? "Tutorial" : "Lecture"} ${i.number} - ${i.title} (${i.pageCount || "no"} pages)`).join("\n");
-  let s = `<view>\nModule: ${ctx.module?.code} ${ctx.module?.title}\nContents:\n${items}\nScreen: ${v.screen ?? "workspace"}`;
+  const repeat = ctx.repeat ?? {};
+  let s = `<view>\nModule: ${ctx.module?.code} ${ctx.module?.title}`;
+  // The contents list only needs to go out once per chat; it's already in the history.
+  if (!repeat.contents) {
+    const items = (ctx.module?.items ?? []).map((i) => `${i.id}: ${i.kind === "exam" ? "Tutorial" : "Lecture"} ${i.number} - ${i.title} (${i.pageCount || "no"} pages)`).join("\n");
+    s += `\nContents:\n${items}`;
+  }
+  s += `\nScreen: ${v.screen ?? "workspace"}`;
   if (v.lectureId) s += `\nOpen: ${v.lectureId} - ${v.lectureTitle}, ${v.mode === "notes" ? "reading the notes" : `PDF page ${v.page} of ${v.pageCount}`}`;
+  if (repeat.view) s += `\n(Same screen as the student's previous message; its page text is above in this chat.)`;
   if (v.pageText) s += `\n<current_page>\n${v.pageText}\n</current_page>`;
   if (v.notesExcerpt) s += `\n<lecture_notes>\n${v.notesExcerpt}\n</lecture_notes>`;
   if (v.quiz) s += `\n<quiz>\n${v.quiz}\n</quiz>`;

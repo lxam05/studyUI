@@ -37,6 +37,9 @@ export function ClaudePanel({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [tool, setTool] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // What each chat session has already been sent, so an unchanged view isn't resent.
+  // Forgotten on reload, which just means the next message sends everything again.
+  const sentView = useRef(new Map<string, string>());
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -93,18 +96,25 @@ export function ClaudePanel({ slug }: { slug: string }) {
     [items, router, slug, addQuiz, addNote],
   );
 
-  const buildContext = useCallback(async () => {
+  const buildContext = useCallback(async (sessionId?: string) => {
     const v = useView.getState();
     const it = items.find((i) => i.id === v.itemId);
+    const viewKey = [v.screen, it?.id, v.mode, v.page, v.quizId, v.quizIndex].join("|");
+    const lastSent = sessionId ? sentView.current.get(sessionId) : undefined;
+    // Claude already has this exact view from an earlier message in this chat.
+    const unchanged = lastSent === viewKey;
     let pageText: string | undefined;
     let notesExcerpt: string | undefined;
     let quiz: string | undefined;
-    if (it) {
+    if (it && !unchanged) {
       if (v.mode !== "notes" && it.pageCount) pageText = (await getPages(slug, it))[(v.page ?? 1) - 1];
-      const n = await getNotes(slug, it);
-      if (n) notesExcerpt = n.length > 14000 ? n.slice(0, 14000) + "\n…" : n;
+      // On a PDF slide the slide text is enough; Claude can read other slides itself.
+      if (!pageText) {
+        const n = await getNotes(slug, it);
+        if (n) notesExcerpt = n.length > 14000 ? n.slice(0, 14000) + "\n…" : n;
+      }
     }
-    if (v.screen === "quiz" && v.quizId) {
+    if (v.screen === "quiz" && v.quizId && !unchanged) {
       const q = useStudy.getState().quizzes.find((x) => x.id === v.quizId);
       const qi = q?.questions[v.quizIndex ?? 0];
       if (q && qi) quiz = `Quiz "${q.title}", question ${(v.quizIndex ?? 0) + 1}/${q.questions.length}: ${qi.prompt} (tests ${qi.lectureId}${qi.page ? ` p.${qi.page}` : ""}). Don't reveal the answer unless they've already submitted.`;
@@ -128,6 +138,9 @@ export function ClaudePanel({ slug }: { slug: string }) {
         notesExcerpt,
         quiz,
       },
+      // Tells the bridge to skip the contents list and, if unchanged, the page itself.
+      repeat: { contents: !!lastSent, view: unchanged },
+      viewKey,
     };
   }, [items, mod, slug]);
 
@@ -150,9 +163,11 @@ export function ClaudePanel({ slug }: { slug: string }) {
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       const message = (quote ? `The student highlighted this (from ${quoteFrom || "the screen"}):\n"""${quote}"""\n\n` : "") + text;
+      const sessionId = useStudy.getState().chats[slug]?.sessionId;
+      const context = await buildContext(sessionId);
       try {
         await streamChat(
-          { message, context: await buildContext(), sessionId: useStudy.getState().chats[slug]?.sessionId },
+          { message, context, sessionId },
           (e) => {
             if (e.type === "text") {
               setTool(null);
@@ -166,6 +181,8 @@ export function ClaudePanel({ slug }: { slug: string }) {
               applyAction(e.action as ChatAction);
             } else if (e.type === "done") {
               if (e.sessionId) setSession(slug, e.sessionId);
+              // Only count the view as sent once Claude actually received it.
+              if (e.sessionId && !e.error) sentView.current.set(e.sessionId, context.viewKey);
               if (e.error) patchMsg(slug, aid, (m) => ({ ...m, error: e.error }));
             } else if (e.type === "error") patchMsg(slug, aid, (m) => ({ ...m, error: e.message }));
           },
