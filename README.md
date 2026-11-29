@@ -1,1 +1,37 @@
-# studyUI
+# Study
+
+A personal revision workspace: lecture slides, Obsidian notes and Claude-made practice on one dotted canvas.
+
+- **Workspace** – every lecture, sample exam, quiz and pinned note is a card. Lines show what each quiz or note is about. Each lecture card's bars are its pages: taller = more time spent, blue = where you stopped.
+- **Reader** – Slides / Split / Notes. The app tracks the page you're on (dwell ≥3s counts as seen). Select slide text → "Ask Claude about this".
+- **Claude** (⌘J) – sees your module, lecture, page and that page's text with every message. It can open a page for you, pin notes, and create quizzes onto the workspace.
+- **Quizzes** – probe-style: answer, rate confidence, think out loud, Claude grades and names the misconception, then "Fix my gaps".
+- **Search** (⌘K) – every slide in the module.
+
+## Claude uses your subscription, not an API key
+
+Claude Code can't run on Vercel, so a tiny bridge runs on your Mac using your Claude Code login:
+
+```bash
+npm run claude
+```
+
+The site (local or on Vercel) talks to it at `http://127.0.0.1:4517`. If Claude Code isn't signed in, run `claude` then `/login`. Use Chrome; it may ask to allow the site to reach your local network.
+
+Options: `STUDY_MODEL=sonnet npm run claude` to pick a model; `STUDY_ORIGINS=https://your.domain npm run claude` to allow another site URL.
+
+## Content
+
+`npm run module` rebuilds `public/modules/infosec` from the Obsidian vault (`VAULT=/path/to/vault`). Upload extra PDFs from the sidebar; they stay in this browser.
+
+Progress, quizzes, notes and chats are stored in your browser (localStorage), so they're per device.
+
+## Develop
+
+```bash
+npm i
+npm run dev      # http://localhost:3000
+npm run claude   # in a second terminal
+```
+
+Privacy: set `SITE_PASSWORD` on Vercel to lock the deployed site, then open `/?key=<password>` once per browser.

@@ -1,0 +1,251 @@
+{
+  "slug": "infosec",
+  "code": "COMP30940",
+  "title": "Information Security",
+  "term": "2026/27 Autumn",
+  "lecturer": "Félix Balado",
+  "assessment": "Two assignments 30% · final exam 70%",
+  "items": [
+    {
+      "id": "l00",
+      "kind": "lecture",
+      "name": "IS L00 - Course Organisation",
+      "title": "Course Organisation",
+      "number": 0,
+      "pdf": "comp30940-organisation.pdf",
+      "pageCount": 12,
+      "tags": [
+        "admin"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l01",
+      "kind": "lecture",
+      "name": "IS L01 - Introduction",
+      "title": "Introduction",
+      "number": 1,
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "foundations"
+      ],
+      "covers": [],
+      "objectives": [
+        "Define confidentiality, integrity and availability, with examples.",
+        "Explain why confidentiality and integrity don't imply each other.",
+        "Explain authentication and authorisation, and why protocols and software matter.",
+        "State Lampson's view of security, and explain the people problem."
+      ]
+    },
+    {
+      "id": "l02",
+      "kind": "lecture",
+      "name": "IS L02 - Cryptography Basics",
+      "title": "Cryptography Basics",
+      "number": 2,
+      "pdf": "comp30940-cryptography_1.pdf",
+      "pageCount": 43,
+      "tags": [
+        "cryptography"
+      ],
+      "covers": [],
+      "objectives": [
+        "Define the terminology (cipher, plaintext, ciphertext, key, symmetric vs public key).",
+        "State Kerckhoffs' Principle and justify it.",
+        "Encrypt and decrypt with Caesar, simple substitution, Vigenère, double transposition and one-time pad.",
+        "Say how each classic cipher is attacked.",
+        "Explain why the one-time pad is provably secure, and its caveats.",
+        "Define confusion, diffusion, computationally secure and insecure.",
+        "Name the types of cryptanalysis attack."
+      ]
+    },
+    {
+      "id": "l03",
+      "kind": "lecture",
+      "name": "IS L03 - Symmetric Key Cryptography I",
+      "title": "Symmetric Key Cryptography I",
+      "number": 3,
+      "pdf": "comp30940-cryptography_2_1.pdf",
+      "pageCount": 43,
+      "tags": [
+        "cryptography",
+        "symmetric"
+      ],
+      "covers": [],
+      "objectives": [
+        "Contrast stream and block ciphers.",
+        "Step A5/1 and run RC4's initialisation and keystream pseudocode.",
+        "Write out Feistel encryption and decryption.",
+        "Describe DES's parameters, round function and key schedule.",
+        "Explain why 3DES is EDE and how meet-in-the-middle breaks double DES.",
+        "Describe AES's parameters and four round functions."
+      ]
+    },
+    {
+      "id": "l04",
+      "kind": "lecture",
+      "name": "IS L04 - Symmetric Key Cryptography II",
+      "title": "Symmetric Key Cryptography II",
+      "number": 4,
+      "pdf": "comp30940-cryptography_2_2.pdf",
+      "pageCount": 28,
+      "tags": [
+        "cryptography",
+        "symmetric",
+        "modes"
+      ],
+      "covers": [],
+      "objectives": [
+        "Apply PKCS#7 padding, including the full-block edge case.",
+        "Write the ECB, CBC and CTR equations for encryption and decryption.",
+        "Show ECB's weaknesses, and how far a CBC error propagates.",
+        "Compute a CBC-MAC and explain how it detects tampering.",
+        "Combine confidentiality and integrity correctly."
+      ]
+    },
+    {
+      "id": "l05",
+      "kind": "lecture",
+      "name": "IS L05 - Public Key Cryptography",
+      "title": "Public Key Cryptography",
+      "number": 5,
+      "pdf": "comp30940-cryptography_3.pdf",
+      "pageCount": 58,
+      "tags": [
+        "cryptography",
+        "public-key"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain trapdoor one-way functions, and encryption vs signatures with key pairs.",
+        "Run the knapsack cryptosystem and RSA on small numbers, and explain why RSA works.",
+        "Use repeated squaring, and explain the risks of $e=3$.",
+        "Run Diffie-Hellman and describe the man-in-the-middle attack.",
+        "Explain non-repudiation, certificates, CAs, PKI trust models and hybrid cryptosystems."
+      ]
+    },
+    {
+      "id": "l06",
+      "kind": "lecture",
+      "name": "IS L06 - Hash Functions",
+      "title": "Hash Functions",
+      "number": 6,
+      "pdf": "comp30940-cryptography_4.pdf",
+      "pageCount": 48,
+      "tags": [
+        "cryptography",
+        "hashing"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain why we sign hashes, and what a collision lets Mallet do.",
+        "State the five properties of a cryptographic hash.",
+        "Derive the pre-birthday and birthday results, and link them to hash length.",
+        "Show why simple hashes and CRCs aren't secure.",
+        "Describe Merkle-Damgård, the sponge construction and HMAC, and the HMAC pitfalls."
+      ]
+    },
+    {
+      "id": "l07",
+      "kind": "lecture",
+      "name": "IS L07 - Authentication I",
+      "title": "Authentication I",
+      "number": 7,
+      "pdf": "comp30940-authentication-1.pdf",
+      "pageCount": 45,
+      "tags": [
+        "authentication",
+        "passwords"
+      ],
+      "covers": [],
+      "objectives": [
+        "Distinguish authentication from authorisation, and list the three factor types.",
+        "Explain why passwords are weak compared with random keys.",
+        "Explain hashing and salting of password files, and what salt does and doesn't stop.",
+        "Calculate Mallet's average work in the four cracking cases.",
+        "Describe SSO, password managers, asymmetric PAKE, OPRF and OPAQUE."
+      ]
+    },
+    {
+      "id": "l08",
+      "kind": "lecture",
+      "name": "IS L08 - Authentication II",
+      "title": "Authentication II",
+      "number": 8,
+      "pdf": "comp30940-authentication-2.pdf",
+      "pageCount": 30,
+      "tags": [
+        "authentication",
+        "biometrics",
+        "fido2",
+        "mfa"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain passwordless authentication with symmetric and asymmetric keys.",
+        "Compare HOTP, TOTP, SSH keys and FIDO2.",
+        "Distinguish biometric identification from authentication and enrolment from recognition.",
+        "Explain fraud/insult rates, equal error rate and iris-code matching.",
+        "Justify multi-factor authentication."
+      ]
+    },
+    {
+      "id": "l09",
+      "kind": "lecture",
+      "name": "IS L09 - Simple Security Protocols",
+      "title": "Simple Security Protocols",
+      "number": 9,
+      "pdf": "comp30940-protocols-1.pdf",
+      "pageCount": 62,
+      "tags": [
+        "security-protocols",
+        "authentication",
+        "session-keys",
+        "pfs"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain replay, challenge–response, reflection and man-in-the-middle attacks.",
+        "Design one-way and mutual authentication with symmetric or public keys.",
+        "Explain session keys, KDC tickets and timestamp trade-offs.",
+        "Define perfect forward secrecy and show how ephemeral Diffie–Hellman achieves it.",
+        "Diagnose why IP addresses and predictable TCP sequence numbers are not authentication."
+      ]
+    },
+    {
+      "id": "t1",
+      "kind": "exam",
+      "name": "IS T1 - Tutorial I",
+      "title": "Tutorial I",
+      "number": 1,
+      "pdf": "tutorial-1.pdf",
+      "pageCount": 7,
+      "tags": [],
+      "covers": [
+        "l02",
+        "l03",
+        "l04"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t2",
+      "kind": "exam",
+      "name": "IS T2 - Tutorial II",
+      "title": "Tutorial II",
+      "number": 2,
+      "pdf": "tutorial-2.pdf",
+      "pageCount": 3,
+      "tags": [
+        "needs-official-check"
+      ],
+      "covers": [
+        "l05",
+        "l06"
+      ],
+      "objectives": []
+    }
+  ]
+}

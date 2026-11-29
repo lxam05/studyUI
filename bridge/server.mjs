@@ -1,0 +1,258 @@
+// Study bridge: a small local server that lets the Study site talk to Claude
+// through your own Claude Code login (Pro/Max subscription). No API key.
+//
+//   npm run claude          # starts on http://localhost:4517
+//
+// The site sends what you're looking at (lecture, page, page text) with each
+// message. Claude answers and can act on the site through the study tools below.
+
+import http from "node:http";
+import os from "node:os";
+import fs from "node:fs";
+import path from "node:path";
+import { query, tool, createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
+
+const PORT = Number(process.env.STUDY_BRIDGE_PORT ?? 4517);
+const MODEL = process.env.STUDY_MODEL || undefined; // default: your Claude Code default
+const ORIGINS = (process.env.STUDY_ORIGINS ??
+  "http://localhost:3000,http://127.0.0.1:3000,https://study-ui-alpha.vercel.app,https://study-ui-liam-7561.vercel.app")
+  .split(",").map((s) => s.trim()).filter(Boolean);
+const allowOrigin = (o) => !!o && ORIGINS.includes(o);
+
+// Sessions live in their own folder so they don't mix with your coding projects.
+const CWD = path.join(os.homedir(), ".study-bridge");
+fs.mkdirSync(CWD, { recursive: true });
+
+const pageCache = new Map();
+async function lecturePages(origin, slug, id) {
+  const key = `${origin}|${slug}|${id}`;
+  if (!pageCache.has(key)) {
+    const r = await fetch(`${origin}/modules/${slug}/pages/${id}.json`);
+    if (!r.ok) throw new Error(`No slide text for ${id}`);
+    pageCache.set(key, await r.json());
+  }
+  return pageCache.get(key);
+}
+
+const SYSTEM = `You are the study partner inside "Study", a personal revision workspace for a university student.
+The student studies one lecture PDF at a time, reads the lecture notes, then practises with questions.
+Every message arrives with a <view> block saying exactly what is on their screen: the module, the lecture, the PDF page they are on, and that page's text. Treat it as what "this", "here" and "this slide" refer to. Never ask them which page they're on.
+
+How to help:
+- Be brief and concrete. Plain sentences, short paragraphs, markdown and LaTeX ($...$) welcome. No preamble.
+- Teach one reasoning step at a time. Start from what they already hold, add one step, and end an explanation with a single short check question when it helps.
+- When another page explains something better, call open_page to take them there and say why in one line.
+- Verify page numbers with read_pages or search_module before citing them. Never invent a page.
+- When they ask for questions, a test, or practice, call create_quiz. Questions should probe understanding, not recall of wording: mix "mcq" (4 options, plausible distractors built from real misconceptions) and "short" (explain, compute, compare). Each question names the lecture and page it tests. 5-8 questions unless asked otherwise. Then tell them in one line what it covers; it appears as a card on their workspace.
+- When an explanation is worth keeping, call create_note so it lands on the workspace next to the lecture.
+- Assignments are graded individual work: if they paste what looks like an assignment question, explain the concepts but don't produce the answer.`;
+
+function buildTools(ctx, emit) {
+  const lectureIds = new Set(ctx.module?.items?.map((i) => i.id) ?? []);
+  const checkId = (id) => {
+    if (!lectureIds.has(id)) throw new Error(`Unknown lecture id "${id}". Known: ${[...lectureIds].join(", ")}`);
+  };
+  const ok = (text) => ({ content: [{ type: "text", text }] });
+
+  return createSdkMcpServer({
+    name: "study",
+    version: "1.0.0",
+    tools: [
+      tool("open_page", "Navigate the student's screen to a lecture (or tutorial) PDF page.", {
+        lectureId: z.string().describe("e.g. l03"),
+        page: z.number().int().min(1),
+        reason: z.string().describe("One short line shown to the student"),
+      }, async (a) => {
+        checkId(a.lectureId);
+        emit({ type: "action", action: { kind: "open_page", ...a } });
+        return ok(`Opened ${a.lectureId} p.${a.page}.`);
+      }),
+
+      tool("read_pages", "Read the extracted slide text of a lecture's PDF pages.", {
+        lectureId: z.string(),
+        from: z.number().int().min(1),
+        to: z.number().int().min(1),
+      }, async (a) => {
+        checkId(a.lectureId);
+        const pages = await lecturePages(ctx.origin, ctx.module.slug, a.lectureId);
+        const to = Math.min(a.to, pages.length, a.from + 24);
+        const out = [];
+        for (let p = a.from; p <= to; p++) out.push(`--- ${a.lectureId} p.${p} ---\n${pages[p - 1]}`);
+        return ok(out.join("\n\n") || "No pages in that range.");
+      }),
+
+      tool("search_module", "Keyword search across every lecture's slides. Returns lecture, page and a snippet.", {
+        query: z.string(),
+      }, async (a) => {
+        const terms = a.query.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+        const hits = [];
+        for (const it of ctx.module.items) {
+          if (!it.pageCount) continue;
+          let pages;
+          try { pages = await lecturePages(ctx.origin, ctx.module.slug, it.id); } catch { continue; }
+          pages.forEach((t, i) => {
+            const low = t.toLowerCase();
+            const score = terms.reduce((s, term) => s + (low.includes(term) ? 1 : 0), 0);
+            if (score) hits.push({ score, id: it.id, page: i + 1, snip: t.replace(/\s+/g, " ").slice(0, 140) });
+          });
+        }
+        hits.sort((x, y) => y.score - x.score);
+        return ok(hits.slice(0, 12).map((h) => `${h.id} p.${h.page}: ${h.snip}`).join("\n") || "No matches.");
+      }),
+
+      tool("create_quiz", "Create a probe-style quiz card on the student's workspace.", {
+        title: z.string(),
+        summary: z.string().describe("One sentence: what this tests"),
+        questions: z.array(z.object({
+          kind: z.enum(["mcq", "short"]),
+          prompt: z.string(),
+          options: z.array(z.string()).optional().describe("mcq only: exactly 4"),
+          answerIndex: z.number().int().optional().describe("mcq only: 0-based"),
+          modelAnswer: z.string().describe("Complete model answer / why the right option is right"),
+          lectureId: z.string(),
+          page: z.number().int().min(1).optional(),
+        })).min(1).max(15),
+      }, async (a) => {
+        for (const q of a.questions) checkId(q.lectureId);
+        const id = "q" + Date.now().toString(36);
+        emit({ type: "action", action: { kind: "create_quiz", id, ...a } });
+        return ok(`Quiz ${id} created with ${a.questions.length} questions. It is on the workspace.`);
+      }),
+
+      tool("create_note", "Pin a short explanation card to the workspace, linked to a lecture page.", {
+        title: z.string(),
+        markdown: z.string(),
+        lectureId: z.string(),
+        page: z.number().int().min(1).optional(),
+      }, async (a) => {
+        checkId(a.lectureId);
+        const id = "n" + Date.now().toString(36);
+        emit({ type: "action", action: { kind: "create_note", id, ...a } });
+        return ok(`Note ${id} pinned.`);
+      }),
+    ],
+  });
+}
+
+const TOOL_NAMES = ["open_page", "read_pages", "search_module", "create_quiz", "create_note"].map((n) => `mcp__study__${n}`);
+
+function viewBlock(ctx) {
+  const v = ctx.view ?? {};
+  const items = (ctx.module?.items ?? []).map((i) => `${i.id}: ${i.kind === "exam" ? "Tutorial" : "Lecture"} ${i.number} - ${i.title} (${i.pageCount || "no"} pages)`).join("\n");
+  let s = `<view>\nModule: ${ctx.module?.code} ${ctx.module?.title}\nContents:\n${items}\nScreen: ${v.screen ?? "workspace"}`;
+  if (v.lectureId) s += `\nOpen: ${v.lectureId} - ${v.lectureTitle}, ${v.mode === "notes" ? "reading the notes" : `PDF page ${v.page} of ${v.pageCount}`}`;
+  if (v.pageText) s += `\n<current_page>\n${v.pageText}\n</current_page>`;
+  if (v.notesExcerpt) s += `\n<lecture_notes>\n${v.notesExcerpt}\n</lecture_notes>`;
+  if (v.quiz) s += `\n<quiz>\n${v.quiz}\n</quiz>`;
+  return s + "\n</view>";
+}
+
+async function chat(req, res, body) {
+  res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-cache" });
+  const emit = (o) => res.write(JSON.stringify(o) + "\n");
+  const abort = new AbortController();
+  res.on("close", () => abort.abort());
+  try {
+    const q = query({
+      prompt: `${viewBlock(body.context)}\n\n${body.message}`,
+      options: {
+        model: MODEL,
+        cwd: CWD,
+        systemPrompt: SYSTEM,
+        settingSources: [],
+        tools: [],
+        mcpServers: { study: buildTools(body.context, emit) },
+        allowedTools: TOOL_NAMES,
+        permissionMode: "dontAsk",
+        includePartialMessages: true,
+        maxTurns: 12,
+        resume: body.sessionId || undefined,
+        abortController: abort,
+      },
+    });
+    for await (const m of q) {
+      if (m.type === "stream_event" && m.event.type === "content_block_delta" && m.event.delta.type === "text_delta") {
+        emit({ type: "text", delta: m.event.delta.text });
+      } else if (m.type === "stream_event" && m.event.type === "content_block_start" && m.event.content_block.type === "tool_use") {
+        emit({ type: "tool", name: m.event.content_block.name.replace("mcp__study__", "") });
+      } else if (m.type === "assistant") {
+        emit({ type: "turn" });
+      } else if (m.type === "result") {
+        emit({ type: "done", sessionId: m.session_id, error: m.is_error ? (m.errors?.join("; ") || m.result) : undefined });
+      }
+    }
+  } catch (e) {
+    if (!abort.signal.aborted) emit({ type: "error", message: String(e?.message ?? e) });
+  }
+  res.end();
+}
+
+const GRADE_SCHEMA = {
+  type: "object",
+  properties: {
+    verdict: { type: "string", enum: ["correct", "partial", "incorrect"] },
+    feedback: { type: "string", description: "2-4 sentences to the student: what was right, the gap, and the one step that fixes it" },
+    misconception: { type: "string", description: "The underlying misconception, if any, in one line. Empty if none." },
+  },
+  required: ["verdict", "feedback", "misconception"],
+};
+
+async function grade(req, res, body) {
+  const prompt = `Grade this answer against the model answer. Judge understanding, not wording. Use the student's thinking and confidence to find the exact gap (a confident wrong answer is a misconception worth naming).
+
+Question: ${body.prompt}
+Model answer: ${body.modelAnswer}
+Student answer: ${body.answer || "(blank)"}
+Student's thinking: ${body.thinking || "(none)"}
+Confidence: ${body.confidence ?? "not given"}`;
+  try {
+    let out = null;
+    for await (const m of query({
+      prompt,
+      options: {
+        model: MODEL, cwd: CWD, settingSources: [], tools: [], maxTurns: 3, persistSession: false,
+        systemPrompt: "You grade university Information Security answers fairly and briefly.",
+        outputFormat: { type: "json_schema", schema: GRADE_SCHEMA },
+      },
+    })) {
+      if (m.type === "result") out = m.structured_output ?? (m.result ? JSON.parse(m.result) : null);
+    }
+    send(res, 200, out ?? { error: "No grade returned" });
+  } catch (e) {
+    send(res, 500, { error: String(e?.message ?? e) });
+  }
+}
+
+function send(res, status, obj) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(obj));
+}
+
+http.createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  if (origin && !allowOrigin(origin)) return send(res, 403, { error: `Origin ${origin} not allowed. Add it to STUDY_ORIGINS.` });
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Private-Network", "true");
+  }
+  if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+  if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true, model: MODEL ?? "default", version: 1 });
+  if (req.method !== "POST") return send(res, 404, { error: "Not found" });
+  if (!String(req.headers["content-type"]).includes("application/json")) return send(res, 415, { error: "JSON only" });
+
+  let raw = "";
+  for await (const c of req) raw += c;
+  let body;
+  try { body = JSON.parse(raw); } catch { return send(res, 400, { error: "Bad JSON" }); }
+  if (req.url === "/chat") return chat(req, res, body);
+  if (req.url === "/grade") return grade(req, res, body);
+  send(res, 404, { error: "Not found" });
+}).listen(PORT, "127.0.0.1", () => {
+  console.log(`\n  Study ↔ Claude bridge running on http://localhost:${PORT}`);
+  console.log(`  Using your Claude Code login (run \`claude\` then /login if it isn't signed in).`);
+  console.log(`  Allowed sites: ${ORIGINS.join(", ")}\n`);
+});

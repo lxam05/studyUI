@@ -1,0 +1,513 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUp, Check, Copy, CornerDownRight, FileText, ListChecks, Plus, Quote, Square, X } from "lucide-react";
+import clsx from "clsx";
+import { toast } from "sonner";
+import { useModule } from "./module-context";
+import { Markdown } from "./markdown";
+import { ClaudeMark } from "./icons";
+import { getNotes, getPages, itemHref, itemShort } from "@/lib/content";
+import { streamChat, useBridge } from "@/lib/claude";
+import { useComposer, useStudy, useView } from "@/lib/store";
+import type { ChatAction, ChatMsg, Question } from "@/lib/types";
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const TOOL_LABEL: Record<string, string> = {
+  open_page: "Finding the right page",
+  read_pages: "Reading the slides",
+  search_module: "Searching the module",
+  create_quiz: "Writing your questions",
+  create_note: "Pinning a note",
+};
+
+export function ClaudePanel({ slug }: { slug: string }) {
+  const router = useRouter();
+  const { mod, items, item } = useModule();
+  const open = useStudy((s) => s.claudeOpen);
+  const chat = useStudy((s) => s.chats[slug]);
+  const messages = chat?.messages ?? [];
+  const { pushMsg, patchMsg, setSession, newChat, addQuiz, addNote } = useStudy.getState();
+  const status = useBridge((s) => s.status);
+  const check = useBridge((s) => s.check);
+  const view = useView();
+  const composer = useComposer();
+
+  const [busy, setBusy] = useState(false);
+  const [tool, setTool] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    check();
+    const t = setInterval(() => useBridge.getState().status !== "connected" && check(), 6000);
+    return () => clearInterval(t);
+  }, [check]);
+
+  const current = item(view.itemId);
+  const where =
+    view.screen === "quiz"
+      ? "Quiz"
+      : current
+        ? `${itemShort(current)} · ${view.mode === "notes" ? "notes" : `p.${view.page ?? 1}`}`
+        : "Workspace";
+
+  const scrollDown = useCallback(() => {
+    requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }));
+  }, []);
+
+  const applyAction = useCallback(
+    (a: ChatAction) => {
+      if (a.kind === "open_page") {
+        const it = items.find((i) => i.id === a.lectureId);
+        if (it) router.push(itemHref(slug, it, a.page as number) + `&t=${Date.now()}`);
+      } else if (a.kind === "create_quiz") {
+        addQuiz({
+          id: a.id as string,
+          slug,
+          title: a.title as string,
+          summary: a.summary as string,
+          questions: a.questions as Question[],
+          createdAt: Date.now(),
+          attempts: [],
+        });
+        toast(`Quiz ready · ${(a.questions as Question[]).length} questions`, {
+          description: a.title as string,
+          action: { label: "Take it", onClick: () => router.push(`/m/${slug}/quiz/${a.id}`) },
+        });
+      } else if (a.kind === "create_note") {
+        addNote({
+          id: a.id as string,
+          slug,
+          title: a.title as string,
+          markdown: a.markdown as string,
+          lectureId: a.lectureId as string,
+          page: a.page as number | undefined,
+          createdAt: Date.now(),
+        });
+        toast("Pinned to workspace", { description: a.title as string });
+      }
+    },
+    [items, router, slug, addQuiz, addNote],
+  );
+
+  const buildContext = useCallback(async () => {
+    const v = useView.getState();
+    const it = items.find((i) => i.id === v.itemId);
+    let pageText: string | undefined;
+    let notesExcerpt: string | undefined;
+    let quiz: string | undefined;
+    if (it) {
+      if (v.mode !== "notes" && it.pageCount) pageText = (await getPages(slug, it))[(v.page ?? 1) - 1];
+      const n = await getNotes(slug, it);
+      if (n) notesExcerpt = n.length > 14000 ? n.slice(0, 14000) + "\n…" : n;
+    }
+    if (v.screen === "quiz" && v.quizId) {
+      const q = useStudy.getState().quizzes.find((x) => x.id === v.quizId);
+      const qi = q?.questions[v.quizIndex ?? 0];
+      if (q && qi) quiz = `Quiz "${q.title}", question ${(v.quizIndex ?? 0) + 1}/${q.questions.length}: ${qi.prompt} (tests ${qi.lectureId}${qi.page ? ` p.${qi.page}` : ""}). Don't reveal the answer unless they've already submitted.`;
+    }
+    return {
+      origin: window.location.origin,
+      module: mod && {
+        slug: mod.slug,
+        code: mod.code,
+        title: mod.title,
+        items: mod.items.map(({ id, kind, number, title, pageCount }) => ({ id, kind, number, title, pageCount })),
+      },
+      view: {
+        screen: v.screen,
+        lectureId: it?.id,
+        lectureTitle: it?.title,
+        page: v.page,
+        pageCount: it?.pageCount,
+        mode: v.mode,
+        pageText,
+        notesExcerpt,
+        quiz,
+      },
+    };
+  }, [items, mod, slug]);
+
+  const send = useCallback(
+    async (text: string, quote?: string) => {
+      if (!text.trim() || busy) return;
+      if (useBridge.getState().status !== "connected") {
+        await check();
+        if (useBridge.getState().status !== "connected") return toast("Claude isn’t connected", { description: "Run npm run claude in the studyUI folder." });
+      }
+      const v = useView.getState();
+      const it = items.find((i) => i.id === v.itemId);
+      const whereNow = v.screen === "quiz" ? "Quiz" : it ? `${itemShort(it)}${v.mode === "notes" ? " · notes" : ` · p.${v.page ?? 1}`}` : "Workspace";
+      pushMsg(slug, { id: crypto.randomUUID(), role: "user", text, quote, where: whereNow });
+      const aid = crypto.randomUUID();
+      pushMsg(slug, { id: aid, role: "assistant", text: "", actions: [] });
+      composer.set({ draft: "", quote: undefined });
+      setBusy(true);
+      scrollDown();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      const message = (quote ? `About this text on the slide:\n"""${quote}"""\n\n` : "") + text;
+      try {
+        await streamChat(
+          { message, context: await buildContext(), sessionId: useStudy.getState().chats[slug]?.sessionId },
+          (e) => {
+            if (e.type === "text") {
+              setTool(null);
+              patchMsg(slug, aid, (m) => ({ ...m, text: m.text + e.delta }));
+              scrollDown();
+            } else if (e.type === "turn") {
+              patchMsg(slug, aid, (m) => (m.text && !m.text.endsWith("\n\n") ? { ...m, text: m.text + "\n\n" } : m));
+            } else if (e.type === "tool") setTool(e.name);
+            else if (e.type === "action") {
+              patchMsg(slug, aid, (m) => ({ ...m, actions: [...(m.actions ?? []), e.action as ChatAction] }));
+              applyAction(e.action as ChatAction);
+            } else if (e.type === "done") {
+              if (e.sessionId) setSession(slug, e.sessionId);
+              if (e.error) patchMsg(slug, aid, (m) => ({ ...m, error: e.error }));
+            } else if (e.type === "error") patchMsg(slug, aid, (m) => ({ ...m, error: e.message }));
+          },
+          ctrl.signal,
+        );
+      } catch (err) {
+        if (!ctrl.signal.aborted) patchMsg(slug, aid, (m) => ({ ...m, error: String((err as Error).message ?? err) }));
+      } finally {
+        setBusy(false);
+        setTool(null);
+        abortRef.current = null;
+        scrollDown();
+      }
+    },
+    [busy, check, items, slug, pushMsg, patchMsg, composer, scrollDown, buildContext, applyAction, setSession],
+  );
+
+  // Other parts of the app can queue a message.
+  useEffect(() => {
+    if (composer.autoSend && open) {
+      const t = composer.autoSend;
+      composer.set({ autoSend: undefined });
+      send(t, composer.quote);
+    }
+  }, [composer.autoSend, open, send, composer]);
+
+  useEffect(() => {
+    if (open && composer.draft) inputRef.current?.focus();
+  }, [open, composer.draft, composer.quote]);
+
+  useEffect(() => {
+    if (open) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [open]);
+
+  const suggestions = current
+    ? [
+        { t: "Explain this slide simply", icon: FileText },
+        { t: "I don't get this part. Walk me through it one step at a time.", label: "Walk me through this", icon: CornerDownRight },
+        { t: `Quiz me on ${current.title}`, icon: ListChecks },
+      ]
+    : [
+        { t: "What should I study next?", icon: CornerDownRight },
+        { t: "Make me a mock exam covering lectures 2 to 6", label: "Mock exam: L02–L06", icon: ListChecks },
+        { t: "Summarise the key exam topics across the module", label: "Key exam topics", icon: FileText },
+      ];
+
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.aside
+          key="claude"
+          initial={{ width: 0, opacity: 0 }}
+          animate={{ width: 400, opacity: 1, transition: { duration: 0.25, ease: EASE_OUT } }}
+          exit={{ width: 0, opacity: 0, transition: { duration: 0.14, ease: [0.7, 0, 0.84, 0] } }}
+          className="relative z-20 h-full shrink-0 overflow-hidden border-l border-line bg-surface"
+        >
+          <div className="flex h-full w-[400px] flex-col">
+            {/* Header */}
+            <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-4">
+              <ClaudeMark className="size-[18px] text-[#d97757]" />
+              <div className="text-[14px] font-medium tracking-[-0.015em]">Claude</div>
+              <StatusPill status={status} />
+              <div className="ml-auto flex items-center">
+                <button
+                  className="icon-btn press"
+                  title="New chat"
+                  onClick={() => {
+                    const prev = useStudy.getState().chats[slug];
+                    newChat(slug);
+                    if (prev?.messages.length)
+                      toast("Started a new chat", {
+                        action: { label: "Undo", onClick: () => useStudy.setState((s) => ({ chats: { ...s.chats, [slug]: prev } })) },
+                      });
+                  }}
+                >
+                  <Plus size={16} />
+                </button>
+                <button className="icon-btn press" title="Close (⌘J)" onClick={() => useStudy.getState().set({ claudeOpen: false })}>
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Messages */}
+            <div ref={listRef} className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-5">
+              {status === "offline" && <ConnectCard onRetry={check} />}
+              {messages.length === 0 && status !== "offline" && (
+                <div className="pt-6">
+                  <div className="text-[22px] font-medium leading-tight tracking-[-0.03em]">
+                    Ask about anything
+                    <br />
+                    <span className="text-muted">on your screen.</span>
+                  </div>
+                  <p className="mt-3 text-[13px] leading-relaxed text-muted">
+                    Claude sees the lecture and page you&apos;re on. It can take you to a slide, pin explanations, and build quizzes onto your workspace.
+                  </p>
+                </div>
+              )}
+              <div className="flex flex-col gap-5">
+                {messages.map((m, i) => (
+                  <Message
+                    key={m.id}
+                    m={m}
+                    slug={slug}
+                    live={busy && i === messages.length - 1}
+                    tool={busy && i === messages.length - 1 ? tool : null}
+                    onOpen={(href) => router.push(href)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Composer */}
+            <div className="shrink-0 px-3 pb-3">
+              {messages.length === 0 && status !== "offline" && (
+                <div className="mb-2 flex flex-col gap-1.5">
+                  {suggestions.map((s, i) => (
+                    <motion.button
+                      key={s.t}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0, transition: { delay: 0.04 * i, duration: 0.22, ease: EASE_OUT } }}
+                      className="press flex items-center gap-2.5 rounded-[10px] border border-line bg-surface-2 px-3 py-2 text-left text-[13px] text-ink-2 hover:border-line-2 hover:text-ink"
+                      onClick={() => send(s.t)}
+                    >
+                      <s.icon size={14} className="shrink-0 text-muted" />
+                      {s.label ?? s.t}
+                    </motion.button>
+                  ))}
+                </div>
+              )}
+              <div className="rounded-[14px] border border-line bg-surface-2 shadow-[var(--shadow-1)] transition-colors focus-within:border-line-2">
+                <div className="flex items-center gap-1.5 px-3 pt-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-1.5 py-[3px] font-mono text-[10.5px] tracking-[0.02em] text-muted">
+                    <span className="size-1.5 rounded-full bg-accent" />
+                    {where}
+                  </span>
+                  {composer.quote && (
+                    <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-[3px] text-[11.5px] text-ink-2">
+                      <Quote size={11} className="shrink-0 text-muted" />
+                      <span className="truncate">{composer.quote}</span>
+                      <button className="shrink-0 text-muted hover:text-ink" onClick={() => composer.set({ quote: undefined })} aria-label="Remove quote">
+                        <X size={11} />
+                      </button>
+                    </span>
+                  )}
+                </div>
+                <textarea
+                  ref={inputRef}
+                  value={composer.draft}
+                  onChange={(e) => composer.set({ draft: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      send(composer.draft, composer.quote);
+                    }
+                  }}
+                  rows={2}
+                  placeholder={current ? "Ask about this page…" : "Ask Claude…"}
+                  className="block max-h-48 min-h-[52px] w-full resize-none bg-transparent px-3 py-2 text-[13.5px] leading-relaxed outline-none placeholder:text-faint [field-sizing:content]"
+                />
+                <div className="flex items-center justify-between px-2 pb-2">
+                  <span className="pl-1.5 text-[11px] text-faint">
+                    <span className="kbd">↵</span> send · <span className="kbd">⇧↵</span> new line
+                  </span>
+                  {busy ? (
+                    <button className="grid size-8 place-items-center rounded-[9px] bg-ink text-bg press" onClick={() => abortRef.current?.abort()} aria-label="Stop">
+                      <Square size={11} fill="currentColor" />
+                    </button>
+                  ) : (
+                    <button
+                      className={clsx(
+                        "press grid size-8 place-items-center rounded-[9px]",
+                        composer.draft.trim() ? "bg-accent text-white" : "bg-sunken text-faint",
+                      )}
+                      disabled={!composer.draft.trim()}
+                      onClick={() => send(composer.draft, composer.quote)}
+                      aria-label="Send"
+                    >
+                      <ArrowUp size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const s =
+    status === "connected"
+      ? { c: "var(--good)", t: "Your subscription" }
+      : status === "checking"
+        ? { c: "var(--faint)", t: "Checking" }
+        : { c: "var(--bad)", t: "Not connected" };
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[3px] text-[11px] text-muted">
+      <span className="size-1.5 rounded-full" style={{ background: s.c }} />
+      {s.t}
+    </span>
+  );
+}
+
+function ConnectCard({ onRetry }: { onRetry: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const cmd = "npm run claude";
+  return (
+    <div className="card mb-5 overflow-hidden">
+      <div className="border-b border-line px-4 py-3">
+        <div className="label">Connect Claude</div>
+        <div className="mt-1.5 text-[15px] font-medium tracking-[-0.02em]">Use your Claude subscription</div>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+          A small bridge on your Mac signs in with your Claude Code login. No API key, nothing billed per token.
+        </p>
+      </div>
+      <ol className="space-y-3 px-4 py-3 text-[12.5px] text-ink-2">
+        <li className="flex gap-3">
+          <span className="num mt-px font-mono text-[11px] text-faint">01</span>
+          <span>
+            Signed in to Claude Code? If not, run <code className="rounded bg-sunken px-1 font-mono text-[11.5px]">claude</code> then{" "}
+            <code className="rounded bg-sunken px-1 font-mono text-[11.5px]">/login</code>.
+          </span>
+        </li>
+        <li className="flex gap-3">
+          <span className="num mt-px font-mono text-[11px] text-faint">02</span>
+          <div className="min-w-0 flex-1">
+            In the <span className="font-medium text-ink">studyUI</span> folder, run:
+            <button
+              className="press mt-2 flex w-full items-center justify-between rounded-[9px] border border-line bg-sunken px-3 py-2 font-mono text-[12px] text-ink"
+              onClick={() => {
+                navigator.clipboard.writeText(cmd);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1400);
+              }}
+            >
+              {cmd}
+              {copied ? <Check size={13} className="text-good" /> : <Copy size={13} className="text-muted" />}
+            </button>
+          </div>
+        </li>
+        {typeof window !== "undefined" && window.location.protocol === "https:" && (
+          <li className="flex gap-3">
+            <span className="num mt-px font-mono text-[11px] text-faint">03</span>
+            <span>
+              Chrome will ask to let this site <span className="font-medium text-ink">access other apps and services on this device</span>. Click{" "}
+              <span className="font-medium text-ink">Allow</span>. If you dismissed it, use the site settings icon left of the address bar.
+            </span>
+          </li>
+        )}
+      </ol>
+      <div className="flex items-center justify-between border-t border-line bg-surface-2 px-4 py-2.5">
+        <span className="text-[11.5px] text-muted">Checking every few seconds</span>
+        <button className="btn press h-7 text-[12px]" onClick={onRetry}>
+          Check now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Message({
+  m,
+  slug,
+  live,
+  tool,
+  onOpen,
+}: {
+  m: ChatMsg;
+  slug: string;
+  live: boolean;
+  tool: string | null;
+  onOpen: (href: string) => void;
+}) {
+  const { items } = useModule();
+  if (m.role === "user")
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
+        className="ml-8 flex flex-col items-end gap-1"
+      >
+        {m.quote && (
+          <div className="max-w-full truncate border-r-2 border-line-2 pr-2 text-[12px] italic text-muted">“{m.quote}”</div>
+        )}
+        <div className="rounded-[12px] rounded-br-[4px] bg-sunken px-3 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap">{m.text}</div>
+        {m.where && <div className="font-mono text-[10px] tracking-[0.04em] text-faint">{m.where}</div>}
+      </motion.div>
+    );
+  return (
+    <div className="flex flex-col gap-2">
+      {m.text && <Markdown source={m.text} slug={slug} items={items} obsidian={false} className="prose-notes prose-chat" />}
+      {live && (tool || !m.text) && (
+        <div className="thinking-shimmer text-[12.5px] font-medium">{tool ? `${TOOL_LABEL[tool] ?? tool}…` : "Thinking…"}</div>
+      )}
+      {m.actions?.map((a, i) => <ActionChip key={i} a={a} slug={slug} onOpen={onOpen} />)}
+      {m.error && <div className="rounded-[10px] border border-bad/20 bg-bad-soft px-3 py-2 text-[12.5px] text-bad">{m.error}</div>}
+    </div>
+  );
+}
+
+function ActionChip({ a, slug, onOpen }: { a: ChatAction; slug: string; onOpen: (href: string) => void }) {
+  const { item } = useModule();
+  const it = item(a.lectureId as string);
+  if (a.kind === "open_page" && it)
+    return (
+      <button
+        onClick={() => onOpen(itemHref(slug, it, a.page as number) + `&t=${Date.now()}`)}
+        className="press flex items-center gap-2.5 rounded-[10px] border border-line bg-surface-2 px-3 py-2 text-left hover:border-line-2"
+      >
+        <span className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-accent-soft font-mono text-[10px] text-accent">p.{String(a.page)}</span>
+        <span className="min-w-0">
+          <span className="block text-[12.5px] font-medium">
+            {itemShort(it)} · {it.title}
+          </span>
+          <span className="block truncate text-[11.5px] text-muted">{String(a.reason ?? "")}</span>
+        </span>
+      </button>
+    );
+  if (a.kind === "create_quiz")
+    return (
+      <button
+        onClick={() => onOpen(`/m/${slug}/quiz/${a.id}`)}
+        className="press flex items-center gap-3 rounded-[12px] border border-line bg-surface px-3 py-2.5 text-left shadow-[var(--shadow-1)] hover:border-line-2"
+      >
+        <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-ink text-bg">
+          <ListChecks size={15} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="label block text-[9.5px]">Quiz · {(a.questions as unknown[]).length} questions</span>
+          <span className="block truncate text-[13px] font-medium">{String(a.title)}</span>
+        </span>
+        <span className="text-[12px] font-medium text-accent">Take →</span>
+      </button>
+    );
+  if (a.kind === "create_note")
+    return (
+      <div className="flex items-center gap-2 rounded-[10px] border border-dashed border-line-2 px-3 py-2 text-[12px] text-muted">
+        <FileText size={13} /> Pinned “{String(a.title)}” to the workspace
+      </div>
+    );
+  return null;
+}
