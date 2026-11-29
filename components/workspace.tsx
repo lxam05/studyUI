@@ -31,7 +31,7 @@ const COL = 312;
 const ROW = 292;
 const CARD_W = 280;
 const REGION_W = (COLS - 1) * COL + CARD_W; // an open module's width
-const GAP = 140; // between modules
+const GAP = 720; // empty canvas between modules, room to pin things beside each one
 const GRID_Y = 250; // lecture cards start this far below a module's title card
 const TOP = 76; // room for the overview bar floating above the canvas
 
@@ -186,7 +186,7 @@ function Canvas({ slug }: { slug: string }) {
     if (!box) return;
     const b = flow.getNodesBounds(flow.getNodes());
     const pad = 48;
-    const zoom = Math.max(0.15, Math.min(1, (box.width - 2 * pad) / b.width, (box.height - TOP - 90) / b.height));
+    const zoom = Math.max(0.05, Math.min(1, (box.width - 2 * pad) / b.width, (box.height - TOP - 90) / b.height));
     flow.setViewport({ x: (box.width - b.width * zoom) / 2 - b.x * zoom, y: TOP - b.y * zoom, zoom }, { duration: 450 });
   }, [flow]);
 
@@ -244,7 +244,7 @@ function Canvas({ slug }: { slug: string }) {
           if (n.type === "lecture" || n.type === "exam") router.push(itemHref((n.data as LectureData).slug, (n.data as LectureData).item));
           if (n.type === "quiz") router.push(`/m/${(n.data as QuizData).slug}/quiz/${(n.data as QuizData).quiz.id}`);
         }}
-        minZoom={0.15}
+        minZoom={0.05}
         maxZoom={1.6}
         proOptions={{ hideAttribution: true }}
         deleteKeyCode={["Backspace", "Delete"]}
