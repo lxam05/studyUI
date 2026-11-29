@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "claude": "node bridge/server.mjs",
-    "module": "node scripts/build-module.mjs"
+    "module": "node scripts/build-module.mjs",
+    "claude:install": "zsh bridge/install-service.sh",
+    "claude:uninstall": "zsh bridge/uninstall-service.sh"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.332",

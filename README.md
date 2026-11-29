@@ -10,11 +10,13 @@ A personal revision workspace: lecture slides, Obsidian notes and Claude-made pr
 
 ## Claude uses your subscription, not an API key
 
-Claude Code can't run on Vercel, so a tiny bridge runs on your Mac using your Claude Code login:
+Claude Code can't run on Vercel, so a tiny bridge runs on your Mac using your Claude Code login. Install it once as a background service (starts at login, no terminal needed, restarts itself):
 
 ```bash
-npm run claude
+npm run claude:install
 ```
+
+`npm run claude:uninstall` removes it; `npm run claude` runs it by hand instead. Logs: `~/Library/Logs/study-bridge.log`.
 
 The site (local or on Vercel) talks to it at `http://127.0.0.1:4517`. If Claude Code isn't signed in, run `claude` then `/login`. Use Chrome; it may ask to allow the site to reach your local network.
 

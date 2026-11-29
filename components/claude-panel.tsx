@@ -136,7 +136,7 @@ export function ClaudePanel({ slug }: { slug: string }) {
       if (!text.trim() || busy) return;
       if (useBridge.getState().status !== "connected") {
         await check();
-        if (useBridge.getState().status !== "connected") return toast("Claude isn’t connected", { description: "Run npm run claude in the studyUI folder." });
+        if (useBridge.getState().status !== "connected") return toast("Claude isn’t connected", { description: "Run npm run claude:install in the studyUI folder." });
       }
       const v = useView.getState();
       const it = items.find((i) => i.id === v.itemId);
@@ -374,7 +374,7 @@ function StatusPill({ status }: { status: string }) {
 
 function ConnectCard({ onRetry }: { onRetry: () => void }) {
   const [copied, setCopied] = useState(false);
-  const cmd = "npm run claude";
+  const cmd = "npm run claude:install";
   return (
     <div className="card mb-5 overflow-hidden">
       <div className="border-b border-line px-4 py-3">
@@ -395,7 +395,7 @@ function ConnectCard({ onRetry }: { onRetry: () => void }) {
         <li className="flex gap-3">
           <span className="num mt-px font-mono text-[11px] text-faint">02</span>
           <div className="min-w-0 flex-1">
-            In the <span className="font-medium text-ink">studyUI</span> folder, run:
+            In the <span className="font-medium text-ink">studyUI</span> folder, run once. It then starts at login in the background:
             <button
               className="press mt-2 flex w-full items-center justify-between rounded-[9px] border border-line bg-sunken px-3 py-2 font-mono text-[12px] text-ink"
               onClick={() => {
