@@ -252,6 +252,12 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* Text fields show focus through their own border, not a ring. */
+textarea:focus-visible,
+input:focus-visible,
+[contenteditable]:focus-visible {
+  outline: none;
+}
 
 /* Dotted maths paper */
 .dot-paper {

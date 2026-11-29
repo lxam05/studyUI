@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { toast } from "sonner";
 import { useModule } from "./module-context";
 import { StudyLogo } from "./icons";
+import { PomodoroToggle } from "./pomodoro";
 import { SEEN_SECS, itemHref, itemShort } from "@/lib/content";
 import { progressKey, useStudy } from "@/lib/store";
 import { idbPut } from "@/lib/idb";
@@ -66,6 +67,9 @@ export function Sidebar({ slug }: { slug: string }) {
         <Link href={`/m/${slug}`} className={clsx("icon-btn press", path === `/m/${slug}` && "bg-sunken text-ink")} aria-label="Workspace">
           <LayoutGrid size={16} />
         </Link>
+        <div className="mt-auto">
+          <PomodoroToggle />
+        </div>
       </aside>
     );
 
@@ -153,6 +157,7 @@ export function Sidebar({ slug }: { slug: string }) {
         <button className="btn btn-ghost press flex-1 justify-start" onClick={() => fileRef.current?.click()}>
           <Upload size={14} /> Upload lecture PDF
         </button>
+        <PomodoroToggle />
         <button
           className="icon-btn press"
           aria-label="Theme"

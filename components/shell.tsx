@@ -7,6 +7,7 @@ import { Sidebar } from "./sidebar";
 import { ClaudePanel } from "./claude-panel";
 import { CommandMenu } from "./command-menu";
 import { ClaudeMark } from "./icons";
+import { Pomodoro } from "./pomodoro";
 import { useStudy } from "@/lib/store";
 
 export function Shell({ slug, children }: { slug: string; children: React.ReactNode }) {
@@ -62,6 +63,7 @@ export function Shell({ slug, children }: { slug: string; children: React.ReactN
             </motion.button>
           )}
         </AnimatePresence>
+        <Pomodoro />
         <CommandMenu slug={slug} open={cmd} onClose={() => setCmd(false)} />
         <Toaster position="bottom-center" visibleToasts={3} gap={14} />
       </ModuleProvider>
