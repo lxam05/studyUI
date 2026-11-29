@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { EyeOff, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { EyeOff, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { create } from "zustand";
@@ -10,6 +10,9 @@ import { persist } from "zustand/middleware";
 type Mode = "focus" | "short" | "long";
 const MINUTES: Record<Mode, number> = { focus: 25, short: 5, long: 15 };
 const LABEL: Record<Mode, string> = { focus: "Focus", short: "Short break", long: "Long break" };
+const SHORT_LABEL: Record<Mode, string> = { focus: "Focus", short: "Short", long: "Long" };
+const STEP = 5;
+const MAX: Record<Mode, number> = { focus: 120, short: 30, long: 60 };
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 interface PomoState {
@@ -19,6 +22,7 @@ interface PomoState {
   endsAt: number | null; // running when set
   left: number; // ms remaining while paused
   done: number; // focus sessions completed today-ish
+  mins: Record<Mode, number>; // your chosen length for each mode
   set: (p: Partial<Omit<PomoState, "set">>) => void;
 }
 
@@ -31,6 +35,7 @@ export const usePomo = create<PomoState>()(
       endsAt: null,
       left: MINUTES.focus * 60_000,
       done: 0,
+      mins: MINUTES,
       set: (p) => set(p),
     }),
     { name: "study-pomodoro" },
@@ -91,6 +96,7 @@ const fmt = (ms: number) => {
 
 export function Pomodoro() {
   const { visible, pos, mode, endsAt, left, done, set } = usePomo();
+  const mins = usePomo((s) => s.mins) ?? MINUTES;
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -100,7 +106,7 @@ export function Pomodoro() {
 
   const running = endsAt !== null;
   const remaining = running ? endsAt - now : left;
-  const total = MINUTES[mode] * 60_000;
+  const total = mins[mode] * 60_000;
   const progress = 1 - remaining / total;
 
   useEffect(() => setLivePos(pos), [pos]);
@@ -123,11 +129,11 @@ export function Pomodoro() {
     const wasFocus = mode === "focus";
     const nextDone = wasFocus ? done + 1 : done;
     const next: Mode = wasFocus ? (nextDone % 4 === 0 ? "long" : "short") : "focus";
-    set({ endsAt: null, mode: next, left: MINUTES[next] * 60_000, done: nextDone });
+    set({ endsAt: null, mode: next, left: mins[next] * 60_000, done: nextDone });
     toast(wasFocus ? "Focus session done" : "Break's over", {
-      description: wasFocus ? `Take ${MINUTES[next]} minutes.` : "Back to it.",
+      description: wasFocus ? `Take ${mins[next]} minutes.` : "Back to it.",
     });
-  }, [running, remaining, mode, done, set]);
+  }, [running, remaining, mode, done, set, mins]);
 
   // Countdown in the tab title while running.
   useEffect(() => {
@@ -155,8 +161,21 @@ export function Pomodoro() {
     setNow(Date.now());
   };
   const pause = () => set({ endsAt: null, left: Math.max(0, (endsAt ?? 0) - Date.now()) });
-  const reset = () => set({ endsAt: null, left: MINUTES[mode] * 60_000 });
-  const pick = (m: Mode) => set({ mode: m, endsAt: null, left: MINUTES[m] * 60_000 });
+  const reset = () => set({ endsAt: null, left: mins[mode] * 60_000 });
+  const pick = (m: Mode) => set({ mode: m, endsAt: null, left: mins[m] * 60_000 });
+
+  // ±5 minutes on the current mode. A running or paused timer keeps its progress
+  // and just gains or loses the time; it never drops below one minute left.
+  const cur = mins[mode];
+  const canDown = cur > STEP && remaining - STEP * 60_000 >= 60_000;
+  const canUp = cur < MAX[mode];
+  const adjust = (dir: 1 | -1) => {
+    if (dir === 1 ? !canUp : !canDown) return;
+    const delta = dir * STEP * 60_000;
+    const nextMins = { ...mins, [mode]: cur + dir * STEP };
+    if (running) set({ mins: nextMins, endsAt: endsAt! + delta });
+    else set({ mins: nextMins, left: left + delta });
+  };
   const skip = () => {
     const next: Mode = mode === "focus" ? "short" : "focus";
     pick(next);
@@ -241,10 +260,21 @@ export function Pomodoro() {
                       mode === m ? "bg-surface text-ink shadow-[var(--shadow-1)] ring-1 ring-line" : "text-muted hover:text-ink-2",
                     )}
                   >
-                    {m === "focus" ? "25" : m === "short" ? "5" : "15"}
-                    <span className="font-normal text-faint"> min</span>
+                    {SHORT_LABEL[m]}
                   </button>
                 ))}
+              </div>
+              <div className="mt-1.5 flex items-center justify-between rounded-[10px] border border-line px-1 py-1">
+                <button className="icon-btn press size-7" onClick={() => adjust(-1)} disabled={!canDown} aria-label="5 minutes less" title="−5 min">
+                  <Minus size={13} />
+                </button>
+                <span className="num font-mono text-[12.5px] text-ink">
+                  {cur}
+                  <span className="text-faint"> min</span>
+                </span>
+                <button className="icon-btn press size-7" onClick={() => adjust(1)} disabled={!canUp} aria-label="5 minutes more" title="+5 min">
+                  <Plus size={13} />
+                </button>
               </div>
               <div className="mt-1.5 flex items-center">
                 <span className="label pl-1.5">{done} done</span>

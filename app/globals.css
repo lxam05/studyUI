@@ -242,6 +242,10 @@ body {
   border-radius: 9px;
   color: var(--muted);
 }
+.icon-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
 .icon-btn:hover {
   background: var(--sunken);
   color: var(--ink);
