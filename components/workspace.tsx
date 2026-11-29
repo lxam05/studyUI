@@ -34,7 +34,6 @@ const REGION_W = (COLS - 1) * COL + CARD_W; // an open module's width
 const GAP = 140; // between modules
 const GRID_Y = 250; // lecture cards start this far below a module's title card
 const TOP = 76; // room for the overview bar floating above the canvas
-const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 type LectureData = { item: Item; slug: string; recent: boolean };
 type ExamData = { item: Item; slug: string; items: Item[] };
@@ -51,14 +50,10 @@ export function Workspace({ slug }: { slug: string }) {
   );
 }
 
-/** Where each module sits: the open one is a full grid, the rest are a single title card. */
-function layoutModules(mods: ModuleData[], slug: string) {
+/** Where each module sits: side by side, every one laid out in full. */
+function layoutModules(mods: ModuleData[]) {
   const origin: Record<string, number> = {};
-  let x = 0;
-  for (const m of mods) {
-    origin[m.slug] = x;
-    x += (m.slug === slug ? REGION_W : CARD_W) + GAP;
-  }
+  mods.forEach((m, i) => (origin[m.slug] = i * (REGION_W + GAP)));
   return origin;
 }
 
@@ -71,13 +66,12 @@ function Canvas({ slug }: { slug: string }) {
   const progress = useStudy((s) => s.progress);
   const setView = useView((s) => s.set);
   const [hover, setHover] = useState<string | null>(null);
-  const [settling, setSettling] = useState(false);
   const flow = useReactFlow();
   const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => setView({ screen: "workspace", itemId: undefined, page: undefined, quizId: undefined }), [setView]);
 
-  const origin = useMemo(() => layoutModules(mods, slug), [mods, slug]);
+  const origin = useMemo(() => layoutModules(mods), [mods]);
 
   const computed = useMemo<Node[]>(() => {
     const out: Node[] = [];
@@ -89,24 +83,7 @@ function Canvas({ slug }: { slug: string }) {
         const p = positions[k(id)] ?? { x, y };
         return { x: ox + p.x, y: GRID_Y + p.y };
       };
-      // Closed modules keep their cards tucked behind the title card, so opening
-      // one drops them out into the grid and closing folds them back in.
-      const tuck = { x: ox, y: 24 };
-      let n = 0;
-      const child = (node: Omit<Node, "position">, at: { x: number; y: number }): Node => {
-        const i = n++;
-        return {
-          ...node,
-          position: open ? at : tuck,
-          className: open ? undefined : "ws-tuck",
-          draggable: open,
-          selectable: open,
-          deletable: open,
-          focusable: open,
-          zIndex: open ? 1 : 0,
-          style: { transitionDelay: open ? `${Math.min(i * 16, 360)}ms` : "0ms" },
-        };
-      };
+      const child = (node: Omit<Node, "position">, at: { x: number; y: number }): Node => ({ ...node, position: at });
 
       out.push({
         id: k("module"),
@@ -151,35 +128,34 @@ function Canvas({ slug }: { slug: string }) {
 
   const [nodes, setNodes] = useState<Node[]>(computed);
   useEffect(() => {
-    setNodes((prev) => computed.map((n) => ({ ...n, selected: n.selectable ? prev.find((p) => p.id === n.id)?.selected : false })));
+    setNodes((prev) => computed.map((n) => ({ ...n, selected: prev.find((p) => p.id === n.id)?.selected })));
   }, [computed]);
   const onNodesChange = useCallback((c: NodeChange[]) => setNodes((ns) => applyNodeChanges(c, ns)), []);
 
-  // Edges only for the open module; the others are folded away.
   const edges = useMemo<Edge[]>(() => {
-    const m = mods.find((x) => x.slug === slug);
-    if (!m) return [];
-    const k = (id: string) => `${slug}|${id}`;
-    const has = (id: string) => m.items.some((i) => i.id === id);
-    const lectures = m.items.filter((i) => i.kind === "lecture");
     const e: Edge[] = [];
-    lectures.forEach((l, i) => {
-      const next = lectures[i + 1];
-      if (next && i % COLS !== COLS - 1) e.push({ id: `seq:${l.id}`, source: k(`item:${l.id}`), target: k(`item:${next.id}`), className: "edge-seq", sourceHandle: "r", targetHandle: "l" });
-    });
-    m.items
-      .filter((i) => i.kind === "exam")
-      .forEach((x) => x.covers.forEach((c) => has(c) && e.push({ id: `ex:${x.id}:${c}`, source: k(`item:${x.id}`), target: k(`item:${c}`), sourceHandle: "t", targetHandle: "b" })));
-    allQuizzes
-      .filter((q) => q.slug === slug)
-      .forEach((q) =>
-        [...new Set(q.questions.map((x) => x.lectureId))].forEach(
-          (c) => has(c) && e.push({ id: `qz:${q.id}:${c}`, source: k(`quiz:${q.id}`), target: k(`item:${c}`), className: "edge-quiz", sourceHandle: "t", targetHandle: "b" }),
-        ),
-      );
-    allNotes
-      .filter((n) => n.slug === slug)
-      .forEach((n) => has(n.lectureId) && e.push({ id: `nt:${n.id}`, source: k(`note:${n.id}`), target: k(`item:${n.lectureId}`), className: "edge-note", sourceHandle: "t", targetHandle: "b" }));
+    for (const m of mods) {
+      const k = (id: string) => `${m.slug}|${id}`;
+      const has = (id: string) => m.items.some((i) => i.id === id);
+      const lectures = m.items.filter((i) => i.kind === "lecture");
+      lectures.forEach((l, i) => {
+        const next = lectures[i + 1];
+        if (next && i % COLS !== COLS - 1) e.push({ id: k(`seq:${l.id}`), source: k(`item:${l.id}`), target: k(`item:${next.id}`), className: "edge-seq", sourceHandle: "r", targetHandle: "l" });
+      });
+      m.items
+        .filter((i) => i.kind === "exam")
+        .forEach((x) => x.covers.forEach((c) => has(c) && e.push({ id: k(`ex:${x.id}:${c}`), source: k(`item:${x.id}`), target: k(`item:${c}`), sourceHandle: "t", targetHandle: "b" })));
+      allQuizzes
+        .filter((q) => q.slug === m.slug)
+        .forEach((q) =>
+          [...new Set(q.questions.map((x) => x.lectureId))].forEach(
+            (c) => has(c) && e.push({ id: k(`qz:${q.id}:${c}`), source: k(`quiz:${q.id}`), target: k(`item:${c}`), className: "edge-quiz", sourceHandle: "t", targetHandle: "b" }),
+          ),
+        );
+      allNotes
+        .filter((n) => n.slug === m.slug)
+        .forEach((n) => has(n.lectureId) && e.push({ id: k(`nt:${n.id}`), source: k(`note:${n.id}`), target: k(`item:${n.lectureId}`), className: "edge-note", sourceHandle: "t", targetHandle: "b" }));
+    }
     return e.map((x) => {
       const lit = hover && (x.source === hover || x.target === hover);
       return {
@@ -189,7 +165,7 @@ function Canvas({ slug }: { slug: string }) {
         zIndex: lit ? 1 : 0,
       };
     });
-  }, [mods, slug, allQuizzes, allNotes, hover]);
+  }, [mods, allQuizzes, allNotes, hover]);
 
   /** Glide the camera to a module: its full width in view, title card at the top. */
   const focus = useCallback(
@@ -208,13 +184,13 @@ function Canvas({ slug }: { slug: string }) {
   const showAll = useCallback(() => {
     const box = wrap.current?.getBoundingClientRect();
     if (!box) return;
-    const b = flow.getNodesBounds(flow.getNodes().filter((n) => !n.className?.includes("ws-tuck")));
+    const b = flow.getNodesBounds(flow.getNodes());
     const pad = 48;
     const zoom = Math.max(0.15, Math.min(1, (box.width - 2 * pad) / b.width, (box.height - TOP - 90) / b.height));
     flow.setViewport({ x: (box.width - b.width * zoom) / 2 - b.x * zoom, y: TOP - b.y * zoom, zoom }, { duration: 450 });
   }, [flow]);
 
-  // Switching modules: fold the old one, drop the new one open, and pan across.
+  // Switching modules: glide across to the one you picked.
   const focused = useRef<string | null>(null);
   useEffect(() => {
     if (!mods.length || origin[slug] === undefined || focused.current === slug) return;
@@ -224,10 +200,7 @@ function Canvas({ slug }: { slug: string }) {
       requestAnimationFrame(() => focus(slug, 0));
       return;
     }
-    setSettling(true);
     focus(slug, 750);
-    const t = setTimeout(() => setSettling(false), 700);
-    return () => clearTimeout(t);
   }, [mods.length, origin, slug, focus]);
 
   const onNodesDelete = useCallback((del: Node[]) => {
@@ -246,7 +219,7 @@ function Canvas({ slug }: { slug: string }) {
   }, []);
 
   return (
-    <div ref={wrap} className={clsx("relative h-full w-full", settling && "ws-settling")}>
+    <div ref={wrap} className="relative h-full w-full">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -429,20 +402,19 @@ const ModuleNode = memo(function ModuleNode({ data }: NodeProps<Node<ModuleNodeD
   return (
     <div
       className={clsx("node-card card cursor-pointer overflow-hidden p-4", !open && "hover:border-line-2")}
-      style={{ width: open ? REGION_W : CARD_W, transition: `width 520ms ${EASE}, border-color 150ms` }}
+      style={{ width: REGION_W }}
     >
       <div className="flex items-start gap-6">
         <div className="min-w-0 flex-1">
           <div className="label flex items-center gap-2">
             {mod.code} · {mod.term}
-            {open && <span className="inline-flex items-center gap-1 text-accent"><span className="size-1.5 rounded-full bg-accent" /> Open</span>}
+            {open && <span className="inline-flex items-center gap-1 text-accent"><span className="size-1.5 rounded-full bg-accent" /> You&apos;re here</span>}
           </div>
-          <div className={clsx("mt-1.5 font-medium leading-tight tracking-[-0.025em] transition-[font-size] duration-300", open ? "text-[22px]" : "text-[16px]")}>{mod.title}</div>
+          <div className="mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em]">{mod.title}</div>
           <div className="mt-1 truncate text-[12px] text-muted">
-            {open ? [mod.lecturer, mod.assessment].filter(Boolean).join(" · ") : `${lectures.length} lectures${practice ? ` · ${practice} practice` : ""}`}
+            {[mod.lecturer, mod.assessment, `${lectures.length} lectures${practice ? ` · ${practice} practice` : ""}`].filter(Boolean).join(" · ")}
           </div>
         </div>
-        {!open && <ArrowUpRight size={15} className="mt-0.5 shrink-0 text-faint" />}
       </div>
       <div className="mt-3.5 flex gap-[3px]" title="Slides seen, one bar per lecture">
         {lectures.map((l, i) => (
