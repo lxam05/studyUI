@@ -14,6 +14,10 @@ import { useComposer, useStudy, useView } from "@/lib/store";
 import type { ChatAction, ChatMsg, Question } from "@/lib/types";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const DEFAULT_WIDTH = 400;
+const MIN_WIDTH = 320;
+// Never squeeze the sidebar and reading area below this much room.
+const clampWidth = (w: number) => Math.round(Math.min(Math.max(MIN_WIDTH, w), Math.max(MIN_WIDTH, Math.min(900, window.innerWidth - 520))));
 const TOOL_LABEL: Record<string, string> = {
   open_page: "Finding the right page",
   read_pages: "Reading the slides",
@@ -34,6 +38,9 @@ export function ClaudePanel({ slug }: { slug: string }) {
   const view = useView();
   const composer = useComposer();
 
+  const savedWidth = useStudy((s) => s.claudeWidth) ?? DEFAULT_WIDTH;
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const width = dragWidth ?? savedWidth;
   const [busy, setBusy] = useState(false);
   const [tool, setTool] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -210,15 +217,23 @@ export function ClaudePanel({ slug }: { slug: string }) {
   }, [composer.autoSend, open, send, composer]);
 
   // Highlight text anywhere it's marked quotable (slides, notes, chat, quizzes)
-  // and it's attached to the next message as a reference.
+  // and it's attached to the next message as a reference. Unhighlighting removes
+  // it again, unless you've already clicked or typed in the composer to use it.
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
+    let fromSelection: string | null = null; // the quote this effect attached, if still unclaimed
     const onSel = () => {
       clearTimeout(t);
       t = setTimeout(() => {
         const sel = window.getSelection();
         const text = sel?.toString().replace(/\s+/g, " ").trim() ?? "";
-        if (!sel || sel.isCollapsed || text.length < 2) return;
+        const { quote, set } = useComposer.getState();
+        if (!sel || sel.isCollapsed || text.length < 2) {
+          if (fromSelection && quote === fromSelection && !document.activeElement?.closest("[data-composer]"))
+            set({ quote: undefined, quoteFrom: undefined });
+          fromSelection = null;
+          return;
+        }
         const node = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement;
         if (!node || node.closest("[data-composer]")) return;
         const src = node.closest<HTMLElement>("[data-quote-source]");
@@ -227,15 +242,39 @@ export function ClaudePanel({ slug }: { slug: string }) {
         const page = node.closest<HTMLElement>("[data-page]")?.dataset.page;
         if (page && src.dataset.quotePages !== undefined) from = `${from} p.${page}`;
         if (node.closest('[data-role="user"]')) from = "your message";
-        useComposer.getState().set({ quote: text.slice(0, 2000), quoteFrom: from });
+        fromSelection = text.slice(0, 2000);
+        set({ quote: fromSelection, quoteFrom: from });
       }, 220);
     };
+    // Clicking or typing in the composer means you're using the quote, so keep it.
+    const claim = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.("[data-composer]")) fromSelection = null;
+    };
     document.addEventListener("selectionchange", onSel);
+    document.addEventListener("pointerdown", claim, true);
+    document.addEventListener("keydown", claim, true);
     return () => {
       clearTimeout(t);
       document.removeEventListener("selectionchange", onSel);
+      document.removeEventListener("pointerdown", claim, true);
+      document.removeEventListener("keydown", claim, true);
     };
   }, []);
+
+  // Drag the left edge to resize. Double-click it to go back to the default width.
+  const onResizeDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setDragWidth(width);
+  };
+  const onResizeMove = (e: React.PointerEvent) => {
+    if (dragWidth === null) return;
+    setDragWidth(clampWidth(window.innerWidth - e.clientX));
+  };
+  const onResizeUp = () => {
+    if (dragWidth !== null) useStudy.getState().set({ claudeWidth: dragWidth });
+    setDragWidth(null);
+  };
 
   useEffect(() => {
     if (open && composer.draft) inputRef.current?.focus();
@@ -263,11 +302,26 @@ export function ClaudePanel({ slug }: { slug: string }) {
         <motion.aside
           key="claude"
           initial={{ width: 0, opacity: 0 }}
-          animate={{ width: 400, opacity: 1, transition: { duration: 0.25, ease: EASE_OUT } }}
+          animate={{ width, opacity: 1, transition: dragWidth !== null ? { duration: 0 } : { duration: 0.25, ease: EASE_OUT } }}
           exit={{ width: 0, opacity: 0, transition: { duration: 0.14, ease: [0.7, 0, 0.84, 0] } }}
           className="relative z-20 h-full shrink-0 overflow-hidden border-l border-line bg-surface"
         >
-          <div className="flex h-full w-[400px] flex-col">
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize Claude panel"
+            title="Drag to resize · double-click to reset"
+            onPointerDown={onResizeDown}
+            onPointerMove={onResizeMove}
+            onPointerUp={onResizeUp}
+            onPointerCancel={onResizeUp}
+            onDoubleClick={() => useStudy.getState().set({ claudeWidth: DEFAULT_WIDTH })}
+            className={clsx(
+              "absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-line-2",
+              dragWidth !== null && "bg-line-2",
+            )}
+          />
+          <div className="flex h-full flex-col" style={{ width }}>
             {/* Header */}
             <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-4">
               <ClaudeMark className="size-[18px] text-[#d97757]" />

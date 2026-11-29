@@ -9,6 +9,7 @@ interface StudyState {
   theme: "system" | "light" | "dark";
   sidebarCollapsed: boolean;
   claudeOpen: boolean;
+  claudeWidth: number; // px, dragged from the panel's left edge
   progress: Record<string, Progress>; // key: slug/itemId
   quizzes: Quiz[];
   notes: Note[];
@@ -40,6 +41,7 @@ export const useStudy = create<StudyState>()(
       theme: "system",
       sidebarCollapsed: false,
       claudeOpen: true,
+      claudeWidth: 400,
       progress: {},
       quizzes: [],
       notes: [],

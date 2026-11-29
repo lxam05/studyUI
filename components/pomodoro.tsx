@@ -290,7 +290,7 @@ export function Pomodoro() {
                     onClick={() => {
                       set({ visible: false });
                       toast("Timer hidden", {
-                        description: running ? "Still running. Bring it back from the sidebar." : "Bring it back from the sidebar.",
+                        description: running ? "Still running in the background. Bring it back from the sidebar." : "Bring it back from the sidebar.",
                         action: { label: "Undo", onClick: () => usePomo.getState().set({ visible: true }) },
                       });
                     }}
@@ -334,25 +334,17 @@ function clamp(p: { x: number; y: number }, el: HTMLElement | null) {
   return { x: Math.min(Math.max(m, p.x), window.innerWidth - w - m), y: Math.min(Math.max(m, p.y), window.innerHeight - h - m) };
 }
 
-/** Sidebar toggle: shows the countdown when the timer is hidden but running. */
+/** Sidebar toggle. Hidden means hidden: no countdown here either. */
 export function PomodoroToggle() {
-  const { visible, endsAt, left, set } = usePomo();
-  const [, force] = useState(0);
-  useEffect(() => {
-    if (visible || !endsAt) return;
-    const t = setInterval(() => force((n) => n + 1), 1000);
-    return () => clearInterval(t);
-  }, [visible, endsAt]);
-  const remaining = endsAt ? endsAt - Date.now() : left;
+  const { visible, set } = usePomo();
   return (
     <button
-      className={clsx("press flex h-8 shrink-0 items-center gap-1.5 rounded-[9px] px-2 text-muted hover:bg-sunken hover:text-ink", visible && "text-ink")}
+      className={clsx("press grid size-8 shrink-0 place-items-center rounded-[9px] text-muted hover:bg-sunken hover:text-ink", visible && "text-ink")}
       onClick={() => set({ visible: !visible })}
       aria-label={visible ? "Hide timer" : "Show timer"}
       title={visible ? "Hide timer" : "Show timer"}
     >
       <TimerIcon />
-      {!visible && endsAt && <span className="num font-mono text-[11px]">{fmt(remaining)}</span>}
     </button>
   );
 }
