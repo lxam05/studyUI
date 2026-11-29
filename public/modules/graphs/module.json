@@ -1,0 +1,420 @@
+{
+  "slug": "graphs",
+  "code": "COMP30870",
+  "title": "Graph Algorithms",
+  "term": "2026/27 Autumn",
+  "lecturer": "Dr. Mark Meng",
+  "assessment": "mid-term test 50% (Week 6), final exam 50%, with questions derived from quizzes and tutorials",
+  "items": [
+    {
+      "id": "w01a",
+      "kind": "lecture",
+      "name": "GA W01a - Course Intro and Asymptotics",
+      "title": "Course Intro and Asymptotics",
+      "number": 1,
+      "short": "W01a",
+      "label": "Week 01a",
+      "pdf": "1.1-intro.pdf",
+      "pageCount": 48,
+      "tags": [
+        "asymptotics",
+        "proofs"
+      ],
+      "covers": [],
+      "objectives": [
+        "State the O, Ω and Θ definitions, and apply them.",
+        "Explain efficiency, and best and worst cases.",
+        "Write proofs by contradiction and induction, and spot flaws in them."
+      ]
+    },
+    {
+      "id": "w01b",
+      "kind": "lecture",
+      "name": "GA W01b - Stable Matching",
+      "title": "Stable Matching",
+      "number": 1,
+      "short": "W01b",
+      "label": "Week 01b",
+      "pdf": "1.2-preliminaries-and-matching.pdf",
+      "pageCount": 63,
+      "tags": [
+        "matching",
+        "gale-shapley"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w02",
+      "kind": "lecture",
+      "name": "GA W02 - Graph Basics and Traversal",
+      "title": "Graph Basics and Traversal",
+      "number": 2,
+      "short": "W02",
+      "label": "Week 02",
+      "pdf": "2-graph-and-traversal.pdf",
+      "pageCount": 89,
+      "tags": [
+        "graphs",
+        "representation",
+        "traversal"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w03",
+      "kind": "lecture",
+      "name": "GA W03 - BFS and DFS I",
+      "title": "BFS and DFS I",
+      "number": 3,
+      "short": "W03",
+      "label": "Week 03",
+      "pdf": "3-BFS-and-DFS-I.pdf",
+      "pageCount": 64,
+      "tags": [
+        "bfs",
+        "bipartite"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w04",
+      "kind": "lecture",
+      "name": "GA W04 - BFS and DFS II",
+      "title": "BFS and DFS II",
+      "number": 4,
+      "short": "W04",
+      "label": "Week 04",
+      "pdf": "4-BFS-and-DFS-II.pdf",
+      "pageCount": 49,
+      "tags": [
+        "dfs",
+        "topological-sort",
+        "scc"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w05",
+      "kind": "lecture",
+      "name": "GA W05 - MST",
+      "title": "MST",
+      "number": 5,
+      "short": "W05",
+      "label": "Week 05",
+      "pdf": "5-MST.pdf",
+      "pageCount": 86,
+      "tags": [
+        "mst",
+        "greedy",
+        "kruskal",
+        "prim"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w07",
+      "kind": "lecture",
+      "name": "GA W07 - Shortest Paths I",
+      "title": "Shortest Paths I",
+      "number": 7,
+      "short": "W07",
+      "label": "Week 07",
+      "pdf": "7-Shortest-Paths-I.pdf",
+      "pageCount": 50,
+      "tags": [
+        "shortest-paths",
+        "dijkstra",
+        "bellman-ford"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w07-2",
+      "kind": "lecture",
+      "name": "GA W07 - Shortest-Paths Tree Walkthrough",
+      "title": "Shortest-Paths Tree Walkthrough",
+      "number": 7,
+      "short": "W07+",
+      "label": "Week 07 · extra",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w08",
+      "kind": "lecture",
+      "name": "GA W08 - Shortest Paths II",
+      "title": "Shortest Paths II",
+      "number": 8,
+      "short": "W08",
+      "label": "Week 08",
+      "pdf": "8-Shortest-Paths-II.pdf",
+      "pageCount": 48,
+      "tags": [
+        "shortest-paths",
+        "floyd-warshall",
+        "johnson"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w09",
+      "kind": "lecture",
+      "name": "GA W09 - NP Hardness",
+      "title": "NP Hardness",
+      "number": 9,
+      "short": "W09",
+      "label": "Week 09",
+      "pdf": "9-NP-Hardness.pdf",
+      "pageCount": 64,
+      "tags": [
+        "complexity",
+        "np-hard",
+        "reductions"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w10",
+      "kind": "lecture",
+      "name": "GA W10 - Approximation",
+      "title": "Approximation",
+      "number": 10,
+      "short": "W10",
+      "label": "Week 10",
+      "pdf": "9-approximation.pdf",
+      "pageCount": 10,
+      "tags": [
+        "approximation",
+        "vertex-cover",
+        "tsp",
+        "lp"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "w11",
+      "kind": "lecture",
+      "name": "GA W11 - Max Flow",
+      "title": "Max Flow",
+      "number": 11,
+      "short": "W11",
+      "label": "Week 11",
+      "pdf": "10-max-flow.pdf",
+      "pageCount": 12,
+      "tags": [
+        "max-flow",
+        "ford-fulkerson",
+        "min-cut"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "t1",
+      "kind": "exam",
+      "name": "GA T1 - Asymptotic Analysis",
+      "title": "Asymptotic Analysis",
+      "number": 1,
+      "short": "T1",
+      "label": "Tutorial 1",
+      "pdf": "tutorial1_asymptotic.pdf",
+      "pageCount": 2,
+      "tags": [],
+      "covers": [
+        "w01a"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t2",
+      "kind": "exam",
+      "name": "GA T2 - Stable Matching",
+      "title": "Stable Matching",
+      "number": 2,
+      "short": "T2",
+      "label": "Tutorial 2",
+      "pdf": "tutorial2_stable_matching.pdf",
+      "pageCount": 1,
+      "tags": [],
+      "covers": [
+        "w01b"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t3",
+      "kind": "exam",
+      "name": "GA T3 - Graph Concepts",
+      "title": "Graph Concepts",
+      "number": 3,
+      "short": "T3",
+      "label": "Tutorial 3",
+      "pdf": "tutorial3_graph_concepts.pdf",
+      "pageCount": 2,
+      "tags": [],
+      "covers": [
+        "w02"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t4",
+      "kind": "exam",
+      "name": "GA T4 - BFS",
+      "title": "BFS",
+      "number": 4,
+      "short": "T4",
+      "label": "Tutorial 4",
+      "pdf": "tutorial4_bfs.pdf",
+      "pageCount": 3,
+      "tags": [
+        "bfs"
+      ],
+      "covers": [
+        "w03"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t5",
+      "kind": "exam",
+      "name": "GA T5 - DFS",
+      "title": "DFS",
+      "number": 5,
+      "short": "T5",
+      "label": "Tutorial 5",
+      "pdf": "tutorial5_dfs.pdf",
+      "pageCount": 1,
+      "tags": [
+        "dfs"
+      ],
+      "covers": [
+        "w03",
+        "w04",
+        "w10"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t6",
+      "kind": "exam",
+      "name": "GA T6 - Topological Sort",
+      "title": "Topological Sort",
+      "number": 6,
+      "short": "T6",
+      "label": "Tutorial 6",
+      "pdf": "tutorial6_top_sort.pdf",
+      "pageCount": 3,
+      "tags": [
+        "topological-sort"
+      ],
+      "covers": [
+        "w04"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t8",
+      "kind": "exam",
+      "name": "GA T8 - MST",
+      "title": "MST",
+      "number": 8,
+      "short": "T8",
+      "label": "Tutorial 8",
+      "pdf": "tutorial8_mst.pdf",
+      "pageCount": 3,
+      "tags": [
+        "mst"
+      ],
+      "covers": [
+        "w05"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t9",
+      "kind": "exam",
+      "name": "GA T9 - SSSP",
+      "title": "SSSP",
+      "number": 9,
+      "short": "T9",
+      "label": "Tutorial 9",
+      "pdf": "tutorial9_sssp.pdf",
+      "pageCount": 4,
+      "tags": [
+        "shortest-paths"
+      ],
+      "covers": [
+        "w07"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t10",
+      "kind": "exam",
+      "name": "GA T10 - APSP",
+      "title": "APSP",
+      "number": 10,
+      "short": "T10",
+      "label": "Tutorial 10",
+      "pdf": "tutorial10_apsp.pdf",
+      "pageCount": 3,
+      "tags": [
+        "shortest-paths",
+        "solutions-pending"
+      ],
+      "covers": [
+        "w08"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t11",
+      "kind": "exam",
+      "name": "GA T11 - NP Hardness",
+      "title": "NP Hardness",
+      "number": 11,
+      "short": "T11",
+      "label": "Tutorial 11",
+      "pdf": "tutorial_np_hardness.pdf",
+      "pageCount": 1,
+      "tags": [
+        "solutions-pending"
+      ],
+      "covers": [
+        "w09"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t12",
+      "kind": "exam",
+      "name": "GA T12 - Approximation",
+      "title": "Approximation",
+      "number": 12,
+      "short": "T12",
+      "label": "Tutorial 12",
+      "pdf": "tutorial_approx.pdf",
+      "pageCount": 1,
+      "tags": [
+        "solutions-pending"
+      ],
+      "covers": [
+        "w10"
+      ],
+      "objectives": []
+    }
+  ]
+}

@@ -6,6 +6,10 @@ export interface Item {
   name: string;
   title: string;
   number: number;
+  /** Compact code like "L05", "W01a", "T8" or "Lab3". */
+  short?: string;
+  /** Longer label like "Lecture 05", "Week 01a" or "Sample exam". */
+  label?: string;
   pdf: string | null;
   pageCount: number;
   tags: string[];

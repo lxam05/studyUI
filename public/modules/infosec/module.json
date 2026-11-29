@@ -12,6 +12,8 @@
       "name": "IS L00 - Course Organisation",
       "title": "Course Organisation",
       "number": 0,
+      "short": "L00",
+      "label": "Lecture 00",
       "pdf": "comp30940-organisation.pdf",
       "pageCount": 12,
       "tags": [
@@ -26,6 +28,8 @@
       "name": "IS L01 - Introduction",
       "title": "Introduction",
       "number": 1,
+      "short": "L01",
+      "label": "Lecture 01",
       "pdf": null,
       "pageCount": 0,
       "tags": [
@@ -45,6 +49,8 @@
       "name": "IS L02 - Cryptography Basics",
       "title": "Cryptography Basics",
       "number": 2,
+      "short": "L02",
+      "label": "Lecture 02",
       "pdf": "comp30940-cryptography_1.pdf",
       "pageCount": 43,
       "tags": [
@@ -67,6 +73,8 @@
       "name": "IS L03 - Symmetric Key Cryptography I",
       "title": "Symmetric Key Cryptography I",
       "number": 3,
+      "short": "L03",
+      "label": "Lecture 03",
       "pdf": "comp30940-cryptography_2_1.pdf",
       "pageCount": 43,
       "tags": [
@@ -89,6 +97,8 @@
       "name": "IS L04 - Symmetric Key Cryptography II",
       "title": "Symmetric Key Cryptography II",
       "number": 4,
+      "short": "L04",
+      "label": "Lecture 04",
       "pdf": "comp30940-cryptography_2_2.pdf",
       "pageCount": 28,
       "tags": [
@@ -111,6 +121,8 @@
       "name": "IS L05 - Public Key Cryptography",
       "title": "Public Key Cryptography",
       "number": 5,
+      "short": "L05",
+      "label": "Lecture 05",
       "pdf": "comp30940-cryptography_3.pdf",
       "pageCount": 58,
       "tags": [
@@ -132,6 +144,8 @@
       "name": "IS L06 - Hash Functions",
       "title": "Hash Functions",
       "number": 6,
+      "short": "L06",
+      "label": "Lecture 06",
       "pdf": "comp30940-cryptography_4.pdf",
       "pageCount": 48,
       "tags": [
@@ -153,6 +167,8 @@
       "name": "IS L07 - Authentication I",
       "title": "Authentication I",
       "number": 7,
+      "short": "L07",
+      "label": "Lecture 07",
       "pdf": "comp30940-authentication-1.pdf",
       "pageCount": 45,
       "tags": [
@@ -174,6 +190,8 @@
       "name": "IS L08 - Authentication II",
       "title": "Authentication II",
       "number": 8,
+      "short": "L08",
+      "label": "Lecture 08",
       "pdf": "comp30940-authentication-2.pdf",
       "pageCount": 30,
       "tags": [
@@ -197,6 +215,8 @@
       "name": "IS L09 - Simple Security Protocols",
       "title": "Simple Security Protocols",
       "number": 9,
+      "short": "L09",
+      "label": "Lecture 09",
       "pdf": "comp30940-protocols-1.pdf",
       "pageCount": 62,
       "tags": [
@@ -220,6 +240,8 @@
       "name": "IS T1 - Tutorial I",
       "title": "Tutorial I",
       "number": 1,
+      "short": "T1",
+      "label": "Tutorial 1",
       "pdf": "tutorial-1.pdf",
       "pageCount": 7,
       "tags": [],
@@ -236,6 +258,8 @@
       "name": "IS T2 - Tutorial II",
       "title": "Tutorial II",
       "number": 2,
+      "short": "T2",
+      "label": "Tutorial 2",
       "pdf": "tutorial-2.pdf",
       "pageCount": 3,
       "tags": [

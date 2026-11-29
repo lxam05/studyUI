@@ -11,26 +11,42 @@ interface Ctx {
   item: (id?: string) => Item | undefined;
 }
 const ModuleCtx = createContext<Ctx>({ mod: null, items: [], lectures: [], exams: [], item: () => undefined });
+/** Every module, in sidebar order, with this browser's uploads merged in. */
+const ModulesCtx = createContext<ModuleData[]>([]);
 
 export function ModuleProvider({ slug, children }: { slug: string; children: React.ReactNode }) {
-  const [mod, setMod] = useState<ModuleData | null>(null);
-  const uploads = useStudy((s) => s.uploads[slug]);
+  const [mods, setMods] = useState<ModuleData[]>([]);
+  const uploads = useStudy((s) => s.uploads);
+
+  // Loaded once: the shell stays mounted while you move between modules.
   useEffect(() => {
-    fetch(`/modules/${slug}/module.json`).then((r) => r.json()).then(setMod).catch(() => setMod(null));
-  }, [slug]);
+    fetch("/modules/index.json")
+      .then((r) => r.json())
+      .then((idx: { slug: string }[]) => Promise.all(idx.map((m) => fetch(`/modules/${m.slug}/module.json`).then((r) => r.json()))))
+      .then(setMods)
+      .catch(() => setMods([]));
+  }, []);
+
+  const all = useMemo(() => mods.map((m) => ({ ...m, items: [...m.items, ...(uploads[m.slug] ?? [])] })), [mods, uploads]);
 
   const value = useMemo<Ctx>(() => {
-    const items = [...(mod?.items ?? []), ...(uploads ?? [])];
+    const mod = all.find((m) => m.slug === slug) ?? null;
+    const items = mod?.items ?? [];
     return {
-      mod: mod ? { ...mod, items } : null,
+      mod,
       items,
       lectures: items.filter((i) => i.kind === "lecture"),
       exams: items.filter((i) => i.kind === "exam"),
       item: (id) => items.find((i) => i.id === id),
     };
-  }, [mod, uploads]);
+  }, [all, slug]);
 
-  return <ModuleCtx.Provider value={value}>{children}</ModuleCtx.Provider>;
+  return (
+    <ModulesCtx.Provider value={all}>
+      <ModuleCtx.Provider value={value}>{children}</ModuleCtx.Provider>
+    </ModulesCtx.Provider>
+  );
 }
 
 export const useModule = () => useContext(ModuleCtx);
+export const useModules = () => useContext(ModulesCtx);

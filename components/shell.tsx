@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useParams, usePathname } from "next/navigation";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { ModuleProvider } from "./module-context";
@@ -8,9 +9,12 @@ import { ClaudePanel } from "./claude-panel";
 import { CommandMenu } from "./command-menu";
 import { ClaudeMark } from "./icons";
 import { Pomodoro } from "./pomodoro";
+import { Workspace } from "./workspace";
 import { useStudy } from "@/lib/store";
 
-export function Shell({ slug, children }: { slug: string; children: React.ReactNode }) {
+export function Shell({ children }: { children: React.ReactNode }) {
+  const slug = String(useParams().slug ?? "infosec");
+  const onWorkspace = usePathname() === `/m/${slug}`;
   const theme = useStudy((s) => s.theme);
   const claudeOpen = useStudy((s) => s.claudeOpen);
   const [cmd, setCmd] = useState(false);
@@ -46,7 +50,10 @@ export function Shell({ slug, children }: { slug: string; children: React.ReactN
       <ModuleProvider slug={slug}>
         <div className="flex h-screen overflow-hidden bg-bg">
           <Sidebar slug={slug} />
-          <main className="relative min-w-0 flex-1">{children}</main>
+          <main className="relative min-w-0 flex-1">
+            {onWorkspace && <Workspace slug={slug} />}
+            {children}
+          </main>
           <ClaudePanel slug={slug} />
         </div>
         <AnimatePresence>

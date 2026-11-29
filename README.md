@@ -2,7 +2,7 @@
 
 A personal revision workspace: lecture slides, Obsidian notes and Claude-made practice on one dotted canvas.
 
-- **Workspace** – every lecture, sample exam, quiz and pinned note is a card. Lines show what each quiz or note is about. Each lecture card's bars are its pages: taller = more time spent, blue = where you stopped.
+- **Workspace** – every module shares one canvas. Pick a module on the left and the camera glides to it while its lectures and practice drop open; the module you left folds back into its title card. Every lecture, tutorial, quiz and pinned note is a card. Lines show what each quiz or note is about. Each lecture card's bars are its pages: taller = more time spent, blue = where you stopped.
 - **Reader** – Slides / Split / Notes. The app tracks the page you're on (dwell ≥3s counts as seen). Select slide text → "Ask Claude about this".
 - **Claude** (⌘J) – sees your module, lecture, page and that page's text with every message. It can open a page for you, pin notes, and create quizzes onto the workspace.
 - **Quizzes** – probe-style: answer, rate confidence, think out loud, Claude grades and names the misconception, then "Fix my gaps".
@@ -26,9 +26,9 @@ Options: `STUDY_MODEL=sonnet npm run claude` to pick a model; `STUDY_ORIGINS=htt
 
 ## Content
 
-`npm run module` rebuilds `public/modules/infosec` from the Obsidian vault (`VAULT=/path/to/vault`). Upload extra PDFs from the sidebar; they stay in this browser.
+`npm run module` rebuilds every module in `public/modules` from the Obsidian vault (`VAULT=/path/to/vault`); `npm run module -- graphs` rebuilds just one. The module list lives at the top of `scripts/build-module.mjs`. Upload extra PDFs from the sidebar; they stay in this browser.
 
-Progress, quizzes, notes and chats are stored in your browser (localStorage), so they're per device.
+Past Claude chats are kept per module under the clock icon in the Claude panel. Progress, quizzes, notes and chats are stored in your browser (localStorage), so they're per device.
 
 ## Develop
 

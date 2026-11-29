@@ -1,0 +1,259 @@
+{
+  "slug": "compprog",
+  "code": "COMP30970",
+  "title": "Competitive Programming",
+  "term": "2026/27 Autumn",
+  "lecturer": "Mel Ó Cinnéide",
+  "assessment": "Weekly Kattis problems 40% · programming exam 60%",
+  "items": [
+    {
+      "id": "l00",
+      "kind": "lecture",
+      "name": "CP L00 - Module Introduction",
+      "title": "Module Introduction",
+      "number": 0,
+      "short": "L00",
+      "label": "Lecture 00",
+      "pdf": "01_Introduction.pdf",
+      "pageCount": 25,
+      "tags": [
+        "module-overview",
+        "kattis",
+        "academic-integrity"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain what competitive programming tests and how the module is assessed.",
+        "Set up an appropriate Kattis and C++ workflow.",
+        "Distinguish contest code from professional software-development style.",
+        "Apply the module's academic-integrity and collaboration rules."
+      ]
+    },
+    {
+      "id": "l01",
+      "kind": "lecture",
+      "name": "CP L01 - Problem Solving Paradigms",
+      "title": "Problem Solving Paradigms",
+      "number": 1,
+      "short": "L01",
+      "label": "Lecture 01",
+      "pdf": "COMP30970__Problem_Solving_Paradigms-2.pdf",
+      "pageCount": 85,
+      "tags": [
+        "complete-search",
+        "backtracking",
+        "divide-and-conquer",
+        "binary-search"
+      ],
+      "covers": [],
+      "objectives": [
+        "Turn constraints into a target time complexity.",
+        "Enumerate permutations and subsets safely.",
+        "Write a backtracking search with valid-state pruning.",
+        "Recognise divide-and-conquer and solve recurrences informally.",
+        "Use binary search on values, real numbers and a monotone answer predicate.",
+        "Apply binary exponentiation beyond ordinary integer multiplication."
+      ]
+    },
+    {
+      "id": "l02",
+      "kind": "lecture",
+      "name": "CP L02 - Data Structures",
+      "title": "Data Structures",
+      "number": 2,
+      "short": "L02",
+      "label": "Lecture 02",
+      "pdf": "comp30970_02_data_structures.pdf",
+      "pageCount": 65,
+      "tags": [
+        "data-structures",
+        "bitmasks",
+        "heaps",
+        "maps",
+        "graphs"
+      ],
+      "covers": [],
+      "objectives": [
+        "Choose safe C++ numeric types from the input bounds.",
+        "Represent small sets with bitmasks.",
+        "Select the right STL structure by the operations required.",
+        "Use heaps for partial order and streaming median problems.",
+        "Compare ordered structures, hash structures and sorting in practice.",
+        "Represent graphs as adjacency lists, matrices or edge lists."
+      ]
+    },
+    {
+      "id": "l03",
+      "kind": "lecture",
+      "name": "CP L03 - Union-Find and Range Queries",
+      "title": "Union-Find and Range Queries",
+      "number": 3,
+      "short": "L03",
+      "label": "Lecture 03",
+      "pdf": "comp30970_03_data_structures.pdf",
+      "pageCount": 125,
+      "tags": [
+        "union-find",
+        "prefix-sums",
+        "segment-tree",
+        "fenwick-tree"
+      ],
+      "covers": [],
+      "objectives": [
+        "Implement disjoint-set union with path compression and augmented root data.",
+        "Use prefix sums and difference arrays for static/offline problems.",
+        "Derive the square-root decomposition trade-off.",
+        "Build, query and update a segment tree.",
+        "Explain `i & -i` and implement a Fenwick tree."
+      ]
+    },
+    {
+      "id": "l04",
+      "kind": "lecture",
+      "name": "CP L04 - Greedy Algorithms",
+      "title": "Greedy Algorithms",
+      "number": 4,
+      "short": "L04",
+      "label": "Lecture 04",
+      "pdf": "Greedy_Algorithms_2026.pdf",
+      "pageCount": 157,
+      "tags": [
+        "greedy",
+        "scheduling",
+        "exchange-argument",
+        "online-algorithms"
+      ],
+      "covers": [],
+      "objectives": [
+        "Recognise when a locally best choice might form a global optimum.",
+        "Disprove an incorrect greedy rule with a counterexample.",
+        "Prove correctness with exchange arguments, staying-ahead or induction.",
+        "Apply standard greedy rules to scheduling, fractional knapsack and caching.",
+        "Distinguish offline optimality from online competitive guarantees."
+      ]
+    },
+    {
+      "id": "l05",
+      "kind": "lecture",
+      "name": "CP L05 - Dynamic Programming",
+      "title": "Dynamic Programming",
+      "number": 5,
+      "short": "L05",
+      "label": "Lecture 05",
+      "pdf": "COMP30970_Dynamic_Programming.pdf",
+      "pageCount": 42,
+      "tags": [
+        "dynamic-programming",
+        "memoisation",
+        "subsequences",
+        "bitmask-dp"
+      ],
+      "covers": [],
+      "objectives": [
+        "Define a DP state containing exactly the information the future needs.",
+        "Write recurrence, base cases and evaluation order.",
+        "Convert exponential recursion into memoised or bottom-up DP.",
+        "Derive time and memory from the number of states and transitions.",
+        "Formulate maximum subarray, coin change, LIS, LCS and TSP DP."
+      ]
+    },
+    {
+      "id": "l06",
+      "kind": "lecture",
+      "name": "CP L06 - Graph Algorithms I",
+      "title": "Graph Algorithms I",
+      "number": 6,
+      "short": "L06",
+      "label": "Lecture 06",
+      "pdf": "graph_algorithms1.pdf",
+      "pageCount": 87,
+      "tags": [
+        "graphs",
+        "bfs",
+        "dfs",
+        "connected-components"
+      ],
+      "covers": [],
+      "objectives": [
+        "Model a problem by choosing vertices and edges.",
+        "Distinguish directed, undirected, weighted and unweighted graphs.",
+        "Choose between adjacency lists and matrices.",
+        "Implement BFS and DFS in $O(V+E)$.",
+        "Use BFS for unweighted shortest paths and DFS for cycle structure."
+      ]
+    },
+    {
+      "id": "l07",
+      "kind": "lecture",
+      "name": "CP L07 - Graph Algorithms II",
+      "title": "Graph Algorithms II",
+      "number": 7,
+      "short": "L07",
+      "label": "Lecture 07",
+      "pdf": "graph_algorithms2.pdf",
+      "pageCount": 91,
+      "tags": [
+        "mst",
+        "kruskal",
+        "prim",
+        "dijkstra"
+      ],
+      "covers": [],
+      "objectives": [
+        "Recognise minimum-spanning-tree problems.",
+        "State the cut theorem and use it in a correctness proof.",
+        "Implement Kruskal with DSU and Prim with a priority queue.",
+        "Distinguish MST objectives from shortest-path objectives.",
+        "Implement Dijkstra and explain its weight restrictions."
+      ]
+    },
+    {
+      "id": "l08",
+      "kind": "lecture",
+      "name": "CP L08 - Tries",
+      "title": "Tries",
+      "number": 8,
+      "short": "L08",
+      "label": "Lecture 08",
+      "pdf": "Strings (tries).pdf",
+      "pageCount": 29,
+      "tags": [
+        "strings",
+        "trie",
+        "suffix-trie"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain how a trie stores strings as root-to-node paths.",
+        "Use a suffix trie to answer substring, suffix and occurrence queries.",
+        "Describe suffix links and their role after a mismatch.",
+        "Compare an ordinary, compressed and generalised suffix trie.",
+        "Estimate the memory needed before implementing one."
+      ]
+    },
+    {
+      "id": "l09",
+      "kind": "lecture",
+      "name": "CP L09 - Knuth-Morris-Pratt",
+      "title": "Knuth-Morris-Pratt",
+      "number": 9,
+      "short": "L09",
+      "label": "Lecture 09",
+      "pdf": "Strings (KMP).pdf",
+      "pageCount": 18,
+      "tags": [
+        "strings",
+        "kmp",
+        "prefix-function"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain the wasted work in naive string matching.",
+        "Define the prefix table / prefix function.",
+        "Build the table in linear time.",
+        "Find one or all occurrences of a pattern with KMP.",
+        "Choose between preprocessing a pattern and preprocessing a text."
+      ]
+    }
+  ]
+}

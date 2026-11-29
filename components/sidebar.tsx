@@ -2,19 +2,21 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef } from "react";
-import { ChevronsUpDown, LayoutGrid, ListChecks, Moon, PanelLeft, Search, Sun, Upload, Monitor } from "lucide-react";
+import { ChevronRight, LayoutGrid, ListChecks, Moon, PanelLeft, Search, Sun, Upload, Monitor } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
-import { useModule } from "./module-context";
+import { AnimatePresence, motion } from "motion/react";
+import { useModule, useModules } from "./module-context";
 import { StudyLogo } from "./icons";
 import { PomodoroToggle } from "./pomodoro";
 import { SEEN_SECS, itemHref, itemShort } from "@/lib/content";
 import { progressKey, useStudy } from "@/lib/store";
 import { idbPut } from "@/lib/idb";
-import type { Item } from "@/lib/types";
+import type { Item, ModuleData } from "@/lib/types";
 
 export function Sidebar({ slug }: { slug: string }) {
-  const { mod, lectures, exams } = useModule();
+  const { lectures, exams } = useModule();
+  const mods = useModules();
   const path = usePathname();
   const router = useRouter();
   const collapsed = useStudy((s) => s.sidebarCollapsed);
@@ -28,6 +30,17 @@ export function Sidebar({ slug }: { slug: string }) {
     if (!it.pageCount) return null;
     const p = progress[progressKey(slug, it.id)]?.pages ?? {};
     return Object.values(p).filter((v) => v >= SEEN_SECS).length / it.pageCount;
+  };
+
+  // Share of a whole module's slides you've seen.
+  const modulePct = (m: ModuleData) => {
+    let seen = 0, total = 0;
+    for (const it of m.items) {
+      if (it.kind !== "lecture" || !it.pageCount) continue;
+      total += it.pageCount;
+      seen += Object.values(progress[progressKey(m.slug, it.id)]?.pages ?? {}).filter((v) => v >= SEEN_SECS).length;
+    }
+    return total ? seen / total : 0;
   };
 
   async function onUpload(file: File) {
@@ -76,14 +89,13 @@ export function Sidebar({ slug }: { slug: string }) {
   return (
     <aside className="flex w-[248px] shrink-0 flex-col border-r border-line bg-bg">
       <div className="flex h-14 items-center gap-2 px-3">
-        <button className="press flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left hover:bg-sunken">
+        <Link href={`/m/${slug}`} className="press flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left hover:bg-sunken">
           <StudyLogo className="size-6 shrink-0" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium leading-tight tracking-[-0.01em]">{mod?.title ?? "Loading…"}</span>
-            <span className="block font-mono text-[10px] tracking-[0.04em] text-muted">{mod?.code}</span>
+            <span className="block truncate text-[13px] font-medium leading-tight tracking-[-0.01em]">Study</span>
+            <span className="block font-mono text-[10px] tracking-[0.04em] text-muted">{mods[0]?.term ?? "Workspace"}</span>
           </span>
-          <ChevronsUpDown size={13} className="shrink-0 text-faint" />
-        </button>
+        </Link>
         <button className="icon-btn press" onClick={() => useStudy.getState().set({ sidebarCollapsed: true })} aria-label="Collapse sidebar">
           <PanelLeft size={15} />
         </button>
@@ -102,54 +114,86 @@ export function Sidebar({ slug }: { slug: string }) {
         </button>
       </div>
 
-      <nav className="scroll-thin flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 pb-4 pt-2">
-        <div>
-          <div className="label px-2 pb-1.5">Overview</div>
-          <NavLink href={`/m/${slug}`} active={path === `/m/${slug}`} icon={<LayoutGrid size={15} />}>
-            Workspace
-          </NavLink>
+      <nav className="scroll-thin flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4 pt-2">
+        <div className="label flex items-center justify-between px-2 pb-1.5">
+          Modules <span className="num">{mods.length}</span>
         </div>
-
-        <div>
-          <div className="label flex items-center justify-between px-2 pb-1.5">
-            Lectures <span className="num">{lectures.length}</span>
-          </div>
-          {lectures.map((l) => {
-            const p = pct(l);
-            const href = itemHref(slug, l);
-            return (
-              <NavLink key={l.id} href={href} active={path === href.split("?")[0]} icon={<span className="font-mono text-[10.5px] text-faint">{itemShort(l).slice(1)}</span>}>
-                <span className="min-w-0 flex-1 truncate">{l.title}</span>
-                {p !== null && p > 0 && <Ring value={p} />}
-              </NavLink>
-            );
-          })}
-        </div>
-
-        <div>
-          <div className="label px-2 pb-1.5">Practice</div>
-          {exams.map((e) => {
-            const href = itemHref(slug, e);
-            return (
-              <NavLink key={e.id} href={href} active={path === href} icon={<span className="font-mono text-[10.5px] text-faint">T{e.number}</span>}>
-                <span className="min-w-0 flex-1 truncate">Tutorial {["", "I", "II", "III", "IV"][e.number] ?? e.number}</span>
-                <span className="font-mono text-[10px] text-faint">{e.covers.map((c) => c.slice(1)).join(" ")}</span>
-              </NavLink>
-            );
-          })}
-          {quizzes
-            .slice()
-            .reverse()
-            .slice(0, 6)
-            .map((q) => {
-              const href = `/m/${slug}/quiz/${q.id}`;
-              return (
-                <NavLink key={q.id} href={href} active={path === href} icon={<ListChecks size={14} />}>
-                  <span className="min-w-0 flex-1 truncate">{q.title}</span>
-                </NavLink>
-              );
-            })}
-        </div>
+        {mods.map((m) => {
+          const open = m.slug === slug;
+          const done = modulePct(m);
+          return (
+            <div key={m.slug}>
+              <Link
+                href={`/m/${m.slug}`}
+                className={clsx(
+                  "press relative flex h-9 items-center gap-2.5 rounded-[8px] px-2 text-[13px] transition-colors",
+                  open && path === `/m/${m.slug}` ? "bg-surface text-ink shadow-[var(--shadow-1)] ring-1 ring-line" : open ? "text-ink" : "text-ink-2 hover:bg-sunken hover:text-ink",
+                )}
+              >
+                <ChevronRight size={13} className={clsx("shrink-0 text-faint transition-transform duration-200", open && "rotate-90")} />
+                <span className="min-w-0 flex-1">
+                  <span className={clsx("block truncate leading-tight", open && "font-medium")}>{m.title}</span>
+                  <span className="block font-mono text-[9.5px] tracking-[0.04em] text-faint">{m.code}</span>
+                </span>
+                {done > 0 && <Ring value={done} />}
+              </Link>
+              <AnimatePresence initial={false}>
+                {open && (
+                  <motion.div
+                    key="items"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1, transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }}
+                    exit={{ height: 0, opacity: 0, transition: { duration: 0.18, ease: [0.7, 0, 0.84, 0] } }}
+                    className="overflow-hidden"
+                  >
+                    <div className="ml-[13px] flex flex-col gap-3 border-l border-line pb-3 pl-2 pt-1.5">
+                      <div>
+                        <div className="label flex items-center justify-between px-2 pb-1">
+                          Lectures <span className="num">{lectures.length}</span>
+                        </div>
+                        {lectures.map((l) => {
+                          const p = pct(l);
+                          const href = itemHref(slug, l);
+                          return (
+                            <NavLink key={l.id} href={href} active={path === href.split("?")[0]} icon={<span className="font-mono text-[10px] text-faint">{itemShort(l).replace(/^[LW]/, "")}</span>}>
+                              <span className="min-w-0 flex-1 truncate">{l.title}</span>
+                              {p !== null && p > 0 && <Ring value={p} />}
+                            </NavLink>
+                          );
+                        })}
+                      </div>
+                      {(exams.length > 0 || quizzes.length > 0) && (
+                        <div>
+                          <div className="label px-2 pb-1">Practice</div>
+                          {exams.map((e) => {
+                            const href = itemHref(slug, e);
+                            return (
+                              <NavLink key={e.id} href={href} active={path === href} icon={<span className="font-mono text-[10px] text-faint">{itemShort(e).slice(0, 4)}</span>}>
+                                <span className="min-w-0 flex-1 truncate">{e.title}</span>
+                              </NavLink>
+                            );
+                          })}
+                          {quizzes
+                            .slice()
+                            .reverse()
+                            .slice(0, 6)
+                            .map((q) => {
+                              const href = `/m/${slug}/quiz/${q.id}`;
+                              return (
+                                <NavLink key={q.id} href={href} active={path === href} icon={<ListChecks size={14} />}>
+                                  <span className="min-w-0 flex-1 truncate">{q.title}</span>
+                                </NavLink>
+                              );
+                            })}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
       </nav>
 
       <div className="flex items-center gap-1 border-t border-line p-3">

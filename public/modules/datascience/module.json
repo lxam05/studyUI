@@ -1,0 +1,442 @@
+{
+  "slug": "datascience",
+  "code": "COMP30760",
+  "title": "Data Science in Python",
+  "term": "2026/27 Autumn",
+  "lecturer": "Dr. Derek Greene",
+  "assessment": "two assignments 20% each, practical exam 60%",
+  "items": [
+    {
+      "id": "l00",
+      "kind": "lecture",
+      "name": "DS L00 - Module Introduction",
+      "title": "Module Introduction",
+      "number": 0,
+      "short": "L00",
+      "label": "Lecture 00",
+      "pdf": "00 - Module Introduction.pdf",
+      "pageCount": 10,
+      "tags": [
+        "admin"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l01",
+      "kind": "lecture",
+      "name": "DS L01 - Python Essentials",
+      "title": "Python Essentials",
+      "number": 1,
+      "short": "L01",
+      "label": "Lecture 01",
+      "pdf": "01 - Python Essentials.pdf",
+      "pageCount": 27,
+      "tags": [
+        "python"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l02",
+      "kind": "lecture",
+      "name": "DS L02 - Introduction to Data Science",
+      "title": "Introduction to Data Science",
+      "number": 2,
+      "short": "L02",
+      "label": "Lecture 02",
+      "pdf": "02 - Introduction to Data Science.pdf",
+      "pageCount": 23,
+      "tags": [
+        "foundations"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l03",
+      "kind": "lecture",
+      "name": "DS L03 - Data Formats and Collection",
+      "title": "Data Formats and Collection",
+      "number": 3,
+      "short": "L03",
+      "label": "Lecture 03",
+      "pdf": "03 - Data Formats and Collection.pdf",
+      "pageCount": 27,
+      "tags": [
+        "data-collection",
+        "scraping"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l04",
+      "kind": "lecture",
+      "name": "DS L04 - Data Preparation",
+      "title": "Data Preparation",
+      "number": 4,
+      "short": "L04",
+      "label": "Lecture 04",
+      "pdf": "04 - Data Preparation.pdf",
+      "pageCount": 27,
+      "tags": [
+        "data-preparation"
+      ],
+      "covers": [],
+      "objectives": [
+        "Build an Analytics Base Table, and name each feature's type.",
+        "Do feature engineering, and judge practical constraints.",
+        "Characterise numeric and categorical features.",
+        "Identify duplicates, irregular cardinality, missing values and outliers."
+      ]
+    },
+    {
+      "id": "l05",
+      "kind": "lecture",
+      "name": "DS L05 - Pandas Fundamentals",
+      "title": "Pandas Fundamentals",
+      "number": 5,
+      "short": "L05",
+      "label": "Lecture 05",
+      "pdf": "05 - Pandas Fundamentals.pdf",
+      "pageCount": 29,
+      "tags": [
+        "pandas"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l06",
+      "kind": "lecture",
+      "name": "DS L06 - More Advanced Pandas",
+      "title": "More Advanced Pandas",
+      "number": 6,
+      "short": "L06",
+      "label": "Lecture 06",
+      "pdf": "06 - More Advanced Pandas.pdf",
+      "pageCount": 30,
+      "tags": [
+        "pandas",
+        "cleaning"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l07",
+      "kind": "lecture",
+      "name": "DS L07 - Data Visualisation",
+      "title": "Data Visualisation",
+      "number": 7,
+      "short": "L07",
+      "label": "Lecture 07",
+      "pdf": "07 - Data Visualisation in Python.pdf",
+      "pageCount": 29,
+      "tags": [
+        "visualisation",
+        "matplotlib"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l08",
+      "kind": "lecture",
+      "name": "DS L08 - Modelling and Prediction",
+      "title": "Modelling and Prediction",
+      "number": 8,
+      "short": "L08",
+      "label": "Lecture 08",
+      "pdf": "08 - Modelling and Prediction.pdf",
+      "pageCount": 27,
+      "tags": [
+        "regression",
+        "correlation",
+        "numpy"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l09",
+      "kind": "lecture",
+      "name": "DS L09 - Classification and Evaluation",
+      "title": "Classification and Evaluation",
+      "number": 9,
+      "short": "L09",
+      "label": "Lecture 09",
+      "pdf": "09 - Classification and Evaluation.pdf",
+      "pageCount": 35,
+      "tags": [
+        "classification",
+        "evaluation"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l10",
+      "kind": "lecture",
+      "name": "DS L10 - Text Mining",
+      "title": "Text Mining",
+      "number": 10,
+      "short": "L10",
+      "label": "Lecture 10",
+      "pdf": "10 - Text Mining.pdf",
+      "pageCount": 28,
+      "tags": [
+        "text-mining",
+        "nlp"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l11",
+      "kind": "lecture",
+      "name": "DS L11 - Time Series Analysis",
+      "title": "Time Series Analysis",
+      "number": 11,
+      "short": "L11",
+      "label": "Lecture 11",
+      "pdf": "11 - Time Series Analysis.pdf",
+      "pageCount": 31,
+      "tags": [
+        "time-series",
+        "pandas",
+        "datetime"
+      ],
+      "covers": [],
+      "objectives": [
+        "Parse, index, slice and plot time series with Pandas.",
+        "Resample a series and choose an appropriate aggregation.",
+        "Distinguish univariate/multivariate and stationary/non-stationary series.",
+        "Compute and interpret rolling means.",
+        "Recognise missing values, outliers, trends and seasonality."
+      ]
+    },
+    {
+      "id": "lab01",
+      "kind": "exam",
+      "name": "DS Lab 01",
+      "title": "Lab 1",
+      "number": 1,
+      "short": "Lab1",
+      "label": "Lab 1",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "json",
+        "xml"
+      ],
+      "covers": [
+        "l03"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab02",
+      "kind": "exam",
+      "name": "DS Lab 02",
+      "title": "Lab 2",
+      "number": 2,
+      "short": "Lab2",
+      "label": "Lab 2",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "cleaning"
+      ],
+      "covers": [
+        "l04"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab03",
+      "kind": "exam",
+      "name": "DS Lab 03",
+      "title": "Lab 3",
+      "number": 3,
+      "short": "Lab3",
+      "label": "Lab 3",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "pandas"
+      ],
+      "covers": [
+        "l05"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab04",
+      "kind": "exam",
+      "name": "DS Lab 04",
+      "title": "Lab 4",
+      "number": 4,
+      "short": "Lab4",
+      "label": "Lab 4",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "pandas",
+        "groupby"
+      ],
+      "covers": [
+        "l06"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab05",
+      "kind": "exam",
+      "name": "DS Lab 05",
+      "title": "Lab 5",
+      "number": 5,
+      "short": "Lab5",
+      "label": "Lab 5",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "visualisation"
+      ],
+      "covers": [
+        "l07"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab06",
+      "kind": "exam",
+      "name": "DS Lab 06",
+      "title": "Lab 6",
+      "number": 6,
+      "short": "Lab6",
+      "label": "Lab 6",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "regression"
+      ],
+      "covers": [
+        "l08"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab07",
+      "kind": "exam",
+      "name": "DS Lab 07",
+      "title": "Lab 7",
+      "number": 7,
+      "short": "Lab7",
+      "label": "Lab 7",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "classification"
+      ],
+      "covers": [
+        "l09"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab08",
+      "kind": "exam",
+      "name": "DS Lab 08",
+      "title": "Lab 8",
+      "number": 8,
+      "short": "Lab8",
+      "label": "Lab 8",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "text-mining",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l10"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "lab09",
+      "kind": "exam",
+      "name": "DS Lab 09",
+      "title": "Lab 9",
+      "number": 9,
+      "short": "Lab9",
+      "label": "Lab 9",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "lab",
+        "time-series",
+        "pandas",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l11"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "assignments",
+      "kind": "exam",
+      "name": "DS Assignments",
+      "title": "Assignments",
+      "number": 0,
+      "short": "Brief",
+      "label": "Practice",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [
+        "assessment"
+      ],
+      "covers": [
+        "l06",
+        "l07",
+        "l09",
+        "l10",
+        "l11"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "sample-exam",
+      "kind": "exam",
+      "name": "DS Sample Exam",
+      "title": "Sample Exam",
+      "number": 0,
+      "short": "Exam",
+      "label": "Sample exam",
+      "pdf": "COMP30760 - Sample Exam Autumn 202627.pdf",
+      "pageCount": 2,
+      "tags": [
+        "exam",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l04",
+        "l06",
+        "l07",
+        "l05"
+      ],
+      "objectives": []
+    }
+  ]
+}

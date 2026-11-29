@@ -644,3 +644,23 @@ input:focus-visible,
   color: var(--ink) !important;
   box-shadow: var(--shadow-2) !important;
 }
+
+/* ─── Workspace: modules fold open and closed ──────────────────────── */
+.react-flow__node:not(.dragging) {
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.react-flow__node.ws-tuck {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 380ms, 160ms;
+}
+.react-flow__node.ws-tuck .node-card {
+  transform: scale(0.9);
+}
+.react-flow__edges {
+  transition: opacity 260ms ease;
+}
+.ws-settling .react-flow__edges {
+  opacity: 0;
+  transition: none;
+}

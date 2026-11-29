@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, Check, Copy, CornerDownRight, FileText, ListChecks, Plus, Quote, Square, X } from "lucide-react";
+import { ArrowUp, Check, Copy, CornerDownRight, FileText, History, ListChecks, MessageSquare, Plus, Quote, Square, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { useModule } from "./module-context";
@@ -10,7 +10,7 @@ import { Markdown } from "./markdown";
 import { ClaudeMark } from "./icons";
 import { getNotes, getPages, itemHref, itemShort } from "@/lib/content";
 import { streamChat, useBridge } from "@/lib/claude";
-import { useComposer, useStudy, useView } from "@/lib/store";
+import { useComposer, useStudy, useView, type SavedChat } from "@/lib/store";
 import type { ChatAction, ChatMsg, Question } from "@/lib/types";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
@@ -32,7 +32,8 @@ export function ClaudePanel({ slug }: { slug: string }) {
   const open = useStudy((s) => s.claudeOpen);
   const chat = useStudy((s) => s.chats[slug]);
   const messages = chat?.messages ?? [];
-  const { pushMsg, patchMsg, setSession, newChat, addQuiz, addNote } = useStudy.getState();
+  const { pushMsg, patchMsg, setSession, newChat, openChat, addQuiz, addNote } = useStudy.getState();
+  const [showHistory, setShowHistory] = useState(false);
   const status = useBridge((s) => s.status);
   const check = useBridge((s) => s.check);
   const view = useView();
@@ -321,7 +322,7 @@ export function ClaudePanel({ slug }: { slug: string }) {
               dragWidth !== null && "bg-line-2",
             )}
           />
-          <div className="flex h-full flex-col" style={{ width }}>
+          <div className="relative flex h-full flex-col" style={{ width }}>
             {/* Header */}
             <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-4">
               <ClaudeMark className="size-[18px] text-[#d97757]" />
@@ -329,14 +330,31 @@ export function ClaudePanel({ slug }: { slug: string }) {
               <StatusPill status={status} />
               <div className="ml-auto flex items-center">
                 <button
+                  className={clsx("icon-btn press", showHistory && "bg-sunken text-ink")}
+                  title="Past chats"
+                  aria-expanded={showHistory}
+                  onClick={() => setShowHistory((x) => !x)}
+                >
+                  <History size={15} />
+                </button>
+                <button
                   className="icon-btn press"
                   title="New chat"
                   onClick={() => {
-                    const prev = useStudy.getState().chats[slug];
+                    if (busy) abortRef.current?.abort();
+                    const hadMessages = !!useStudy.getState().chats[slug]?.messages.length;
                     newChat(slug);
-                    if (prev?.messages.length)
+                    setShowHistory(false);
+                    if (hadMessages)
                       toast("Started a new chat", {
-                        action: { label: "Undo", onClick: () => useStudy.setState((s) => ({ chats: { ...s.chats, [slug]: prev } })) },
+                        description: "The last one is saved under past chats.",
+                        action: {
+                          label: "Undo",
+                          onClick: () => {
+                            const last = useStudy.getState().chatHistory[slug]?.[0];
+                            if (last) openChat(slug, last.id);
+                          },
+                        },
                       });
                   }}
                 >
@@ -347,6 +365,21 @@ export function ClaudePanel({ slug }: { slug: string }) {
                 </button>
               </div>
             </div>
+
+            <AnimatePresence>
+              {showHistory && (
+                <ChatHistory
+                  slug={slug}
+                  onPick={(id) => {
+                    if (busy) abortRef.current?.abort();
+                    openChat(slug, id);
+                    setShowHistory(false);
+                    requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight }));
+                  }}
+                  onClose={() => setShowHistory(false)}
+                />
+              )}
+            </AnimatePresence>
 
             {/* Messages */}
             <div ref={listRef} data-quote-source="Claude's reply" className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-5">
@@ -630,4 +663,86 @@ function ActionChip({ a, slug, onOpen }: { a: ChatAction; slug: string; onOpen: 
       </div>
     );
   return null;
+}
+
+/* ─── Past chats ─────────────────────────────────────────────────── */
+
+const chatTitle = (c: SavedChat) => c.messages.find((m) => m.role === "user")?.text.replace(/\s+/g, " ").trim() || "Untitled chat";
+
+function ago(at: number) {
+  const mins = Math.round((Date.now() - at) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.round(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+function ChatHistory({ slug, onPick, onClose }: { slug: string; onPick: (id: string) => void; onClose: () => void }) {
+  const history = useStudy((s) => s.chatHistory[slug]);
+  const { mod } = useModule();
+  const list = history ?? [];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
+      exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }}
+      className="absolute inset-x-0 bottom-0 top-14 z-20 flex flex-col bg-surface"
+    >
+      <div className="flex items-baseline justify-between px-4 pb-2 pt-4">
+        <div className="text-[13px] font-medium tracking-[-0.01em]">Past chats</div>
+        <div className="label">{mod?.title}</div>
+      </div>
+      {list.length === 0 ? (
+        <div className="px-4 pt-6 text-[13px] leading-relaxed text-muted">
+          No past chats in this module yet. When you start a new chat, the one you were in is kept here.
+        </div>
+      ) : (
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          {list.map((c) => (
+            <div key={c.id} className="group relative">
+              <button
+                onClick={() => onPick(c.id)}
+                className="press flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2.5 pr-9 text-left hover:bg-sunken"
+              >
+                <MessageSquare size={14} className="mt-[3px] shrink-0 text-faint" />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-[13px] leading-snug text-ink">{chatTitle(c)}</span>
+                  <span className="mt-0.5 block font-mono text-[10.5px] text-faint">
+                    {ago(c.at)} · {c.messages.filter((m) => m.role === "user").length} messages
+                  </span>
+                </span>
+              </button>
+              <button
+                className="absolute right-1.5 top-2 rounded-md p-1.5 text-faint opacity-0 transition-opacity hover:bg-surface hover:text-ink group-hover:opacity-100 focus-visible:opacity-100"
+                aria-label="Delete chat"
+                title="Delete chat"
+                onClick={() => {
+                  useStudy.getState().deleteChat(slug, c.id);
+                  toast("Chat deleted", {
+                    description: chatTitle(c).slice(0, 60),
+                    action: {
+                      label: "Undo",
+                      onClick: () => useStudy.setState((s) => ({ chatHistory: { ...s.chatHistory, [slug]: [c, ...(s.chatHistory[slug] ?? [])].sort((a, b) => b.at - a.at) } })),
+                    },
+                  });
+                }}
+              >
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </motion.div>
+  );
 }

@@ -1,0 +1,560 @@
+{
+  "slug": "ai",
+  "code": "COMP30030",
+  "title": "Intro to AI",
+  "term": "2026/27 Autumn",
+  "lecturer": "Dr. Carl Timothy Tolentino",
+  "assessment": "exam 45%, in-lab quizzes 40% (15 October, 26 November), worksheets 15%",
+  "items": [
+    {
+      "id": "l00",
+      "kind": "lecture",
+      "name": "AI L00 - Module Overview",
+      "title": "Module Overview",
+      "number": 0,
+      "short": "L00",
+      "label": "Lecture 00",
+      "pdf": "Lecture 0 Module Overview.pdf",
+      "pageCount": 22,
+      "tags": [
+        "admin"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l01",
+      "kind": "lecture",
+      "name": "AI L01 - Brief History of AI",
+      "title": "Brief History of AI",
+      "number": 1,
+      "short": "L01",
+      "label": "Lecture 01",
+      "pdf": "Lecture 1 Brief History of AI.pdf",
+      "pageCount": 25,
+      "tags": [
+        "history"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l02",
+      "kind": "lecture",
+      "name": "AI L02 - Problem Solving and Representation",
+      "title": "Problem Solving and Representation",
+      "number": 2,
+      "short": "L02",
+      "label": "Lecture 02",
+      "pdf": "Lecture 2 Problem Solving and Representation Annotated.pdf",
+      "pageCount": 26,
+      "tags": [
+        "search",
+        "representation"
+      ],
+      "covers": [],
+      "objectives": [
+        "Represent a problem with its six components.",
+        "Define operators, and identify safe and unsafe states.",
+        "Distinguish state space from search tree, and search cost from solution cost.",
+        "Find $b$, $d$ and $m$ for a tree, and state the four evaluation criteria."
+      ]
+    },
+    {
+      "id": "l03",
+      "kind": "lecture",
+      "name": "AI L03 - Uninformed Search",
+      "title": "Uninformed Search",
+      "number": 3,
+      "short": "L03",
+      "label": "Lecture 03",
+      "pdf": "Lecture 3 Uninformed Search Annotated.pdf",
+      "pageCount": 30,
+      "tags": [
+        "search",
+        "bfs",
+        "dfs"
+      ],
+      "covers": [],
+      "objectives": [
+        "Trace BFS, DFS, depth-limited and iterative deepening, showing the queue.",
+        "Derive and compare their time and space complexity.",
+        "Say when each is complete and optimal, and why."
+      ]
+    },
+    {
+      "id": "l04",
+      "kind": "lecture",
+      "name": "AI L04 - Greedy and Branch and Bound",
+      "title": "Greedy and Branch and Bound",
+      "number": 4,
+      "short": "L04",
+      "label": "Lecture 04",
+      "pdf": "Lecture 4 Greedy Search and B&B Search Annotated.pdf",
+      "pageCount": 24,
+      "tags": [
+        "search",
+        "heuristics"
+      ],
+      "covers": [],
+      "objectives": [
+        "Define a heuristic function, and calculate the two 8-puzzle heuristics.",
+        "Trace Greedy and Branch and Bound, showing the queue.",
+        "Explain exactly how their queue handling differs, and what each guarantees."
+      ]
+    },
+    {
+      "id": "l05",
+      "kind": "lecture",
+      "name": "AI L05 - A-star Search",
+      "title": "A-star Search",
+      "number": 5,
+      "short": "L05",
+      "label": "Lecture 05",
+      "pdf": "Lecture 5 Annotations.pdf",
+      "pageCount": 31,
+      "tags": [
+        "search",
+        "a-star",
+        "heuristics"
+      ],
+      "covers": [],
+      "objectives": [
+        "Define concise operators that bring about state change.",
+        "Represent the state space as a search tree.",
+        "Explore that tree using any of the algorithms discussed.",
+        "Understand how these algorithms differ.",
+        "Appreciate how admissibility and consistency matter for search graphs and search trees."
+      ]
+    },
+    {
+      "id": "l06",
+      "kind": "lecture",
+      "name": "AI L06 - Minimax",
+      "title": "Minimax",
+      "number": 6,
+      "short": "L06",
+      "label": "Lecture 06",
+      "pdf": "Lecture 6 Annotations.pdf",
+      "pageCount": 16,
+      "tags": [
+        "games",
+        "minimax"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l07",
+      "kind": "lecture",
+      "name": "AI L07 - Game Search Complexity",
+      "title": "Game Search Complexity",
+      "number": 7,
+      "short": "L07",
+      "label": "Lecture 07",
+      "pdf": "Lecture 7 Annotations.pdf",
+      "pageCount": 28,
+      "tags": [
+        "games",
+        "heuristics"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain why full Minimax is impractical.",
+        "Use fixed-depth search with evaluation functions, and calculate tic-tac-toe and chess examples.",
+        "Explain quiescence, the horizon problem and its solutions, and progressive deepening."
+      ]
+    },
+    {
+      "id": "l08",
+      "kind": "lecture",
+      "name": "AI L08 - Alpha-Beta Pruning",
+      "title": "Alpha-Beta Pruning",
+      "number": 8,
+      "short": "L08",
+      "label": "Lecture 08",
+      "pdf": "Lecture 8 Annotations.pdf",
+      "pageCount": 20,
+      "tags": [
+        "games",
+        "alpha-beta"
+      ],
+      "covers": [],
+      "objectives": [
+        "Trace alpha-beta on a tree, showing what's pruned and why.",
+        "Explain how move ordering affects it, and its best, worst and expected complexity.",
+        "Explain transposition tables and Samuel's rote learning."
+      ]
+    },
+    {
+      "id": "l09",
+      "kind": "lecture",
+      "name": "AI L09 - Local Search and Hill Climbing",
+      "title": "Local Search and Hill Climbing",
+      "number": 9,
+      "short": "L09",
+      "label": "Lecture 09",
+      "pdf": "Lecture 9 Annotations.pdf",
+      "pageCount": 21,
+      "tags": [
+        "optimisation",
+        "hill-climbing"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain local search, and when the path doesn't matter.",
+        "Define the state-space landscape terms.",
+        "State the hill-climbing algorithm and trace it.",
+        "Name its three problems and their solutions, and its five variations."
+      ]
+    },
+    {
+      "id": "l10",
+      "kind": "lecture",
+      "name": "AI L10 - Simulated Annealing and Beam Search",
+      "title": "Simulated Annealing and Beam Search",
+      "number": 10,
+      "short": "L10",
+      "label": "Lecture 10",
+      "pdf": "Lecture 10 Annotations.pdf",
+      "pageCount": 14,
+      "tags": [
+        "optimisation",
+        "simulated-annealing"
+      ],
+      "covers": [],
+      "objectives": [
+        "Describe local beam search, and how it differs from random restart.",
+        "State simulated annealing in maximising and minimising forms.",
+        "**Calculate acceptance probabilities.**",
+        "Explain the effect of temperature."
+      ]
+    },
+    {
+      "id": "l11",
+      "kind": "lecture",
+      "name": "AI L11 - Genetic Algorithms",
+      "title": "Genetic Algorithms",
+      "number": 11,
+      "short": "L11",
+      "label": "Lecture 11",
+      "pdf": "Lecture 11 Annotations.pdf",
+      "pageCount": 19,
+      "tags": [
+        "optimisation",
+        "genetic-algorithms"
+      ],
+      "covers": [],
+      "objectives": [
+        "Define population, chromosome, gene and fitness.",
+        "State the algorithm, with selection, crossover and mutation strategies.",
+        "Calculate selection percentages.",
+        "Give advantages, limitations and termination criteria."
+      ]
+    },
+    {
+      "id": "l12",
+      "kind": "lecture",
+      "name": "AI L12 - Genetic Algorithm Examples",
+      "title": "Genetic Algorithm Examples",
+      "number": 12,
+      "short": "L12",
+      "label": "Lecture 12",
+      "pdf": "Lecture 12 Genetic Algorithms Examples.pdf",
+      "pageCount": 14,
+      "tags": [
+        "optimisation",
+        "genetic-algorithms",
+        "exam-important"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l13",
+      "kind": "lecture",
+      "name": "AI L13 - AI Planning",
+      "title": "AI Planning",
+      "number": 13,
+      "short": "L13",
+      "label": "Lecture 13",
+      "pdf": "Lecture 13 AI Planning.pdf",
+      "pageCount": 42,
+      "tags": [
+        "planning",
+        "strips"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l14",
+      "kind": "lecture",
+      "name": "AI L14 - Introduction to Machine Learning",
+      "title": "Introduction to Machine Learning",
+      "number": 14,
+      "short": "L14",
+      "label": "Lecture 14",
+      "pdf": "Lecture 14 Introduction to Machine Learning.pdf",
+      "pageCount": 14,
+      "tags": [
+        "machine-learning"
+      ],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "l15",
+      "kind": "lecture",
+      "name": "AI L15 - Decision Trees",
+      "title": "Decision Trees",
+      "number": 15,
+      "short": "L15",
+      "label": "Lecture 15",
+      "pdf": "Lecture 15 Annotations.pdf",
+      "pageCount": 31,
+      "tags": [
+        "machine-learning",
+        "decision-trees"
+      ],
+      "covers": [],
+      "objectives": [
+        "Describe decision tree structure and the top-down learning algorithm.",
+        "**Calculate entropy and information gain.**",
+        "Choose attributes and build a tree from training examples."
+      ]
+    },
+    {
+      "id": "l16",
+      "kind": "lecture",
+      "name": "AI L16 - Naive Bayes",
+      "title": "Naive Bayes",
+      "number": 16,
+      "short": "L16",
+      "label": "Lecture 16",
+      "pdf": "Lecture 16 Annotations.pdf",
+      "pageCount": 22,
+      "tags": [
+        "machine-learning",
+        "naive-bayes",
+        "classification"
+      ],
+      "covers": [],
+      "objectives": [
+        "Apply Bayes' theorem to a classification question.",
+        "Explain the **naive conditional-independence assumption**.",
+        "Build frequency and likelihood tables and choose the maximum-posterior class.",
+        "Handle zero probabilities and numerical predictors."
+      ]
+    },
+    {
+      "id": "l17",
+      "kind": "lecture",
+      "name": "AI L17 - K-Nearest Neighbours",
+      "title": "K-Nearest Neighbours",
+      "number": 17,
+      "short": "L17",
+      "label": "Lecture 17",
+      "pdf": "Lecture 17 Annotations.pdf",
+      "pageCount": 21,
+      "tags": [
+        "machine-learning",
+        "knn",
+        "classification"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain instance-based or **lazy learning**.",
+        "Calculate Euclidean, Manhattan and Minkowski distances.",
+        "Run the $k$-nearest-neighbour classification algorithm.",
+        "Choose $k$ and recognise scaling, missing-value and outlier problems."
+      ]
+    },
+    {
+      "id": "l18",
+      "kind": "lecture",
+      "name": "AI L18 - K-Means Clustering",
+      "title": "K-Means Clustering",
+      "number": 18,
+      "short": "L18",
+      "label": "Lecture 18",
+      "pdf": "Lecture 18 K-Means Clustering.pdf",
+      "pageCount": 30,
+      "tags": [
+        "machine-learning",
+        "clustering",
+        "k-means"
+      ],
+      "covers": [],
+      "objectives": [
+        "Explain clustering as unsupervised representation learning.",
+        "Run the standard k-means iterations by hand.",
+        "Calculate centroids, WCSS/inertia and silhouette width.",
+        "Discuss preprocessing, initialisation, convergence and choice of $k$."
+      ]
+    },
+    {
+      "id": "l19",
+      "kind": "lecture",
+      "name": "AI L19 - Association Rule Learning",
+      "title": "Association Rule Learning",
+      "number": 19,
+      "short": "L19",
+      "label": "Lecture 19",
+      "pdf": "Lecture 19 Association Rule Learning.pdf",
+      "pageCount": 26,
+      "tags": [
+        "machine-learning",
+        "association-rules",
+        "apriori"
+      ],
+      "covers": [],
+      "objectives": [
+        "Read association rules as antecedent → consequent.",
+        "Calculate and interpret support, confidence and lift.",
+        "Explain why brute-force rule generation is expensive.",
+        "Trace Apriori's candidate generation and pruning."
+      ]
+    },
+    {
+      "id": "l20",
+      "kind": "lecture",
+      "name": "AI L20 - Neural Networks and Computer Vision",
+      "title": "Neural Networks and Computer Vision",
+      "number": 20,
+      "short": "L20",
+      "label": "Lecture 20",
+      "pdf": "Lecture Slides_Computer Vision and Deep Learning.pdf",
+      "pageCount": 65,
+      "tags": [
+        "machine-learning",
+        "neural-networks",
+        "deep-learning",
+        "cnn"
+      ],
+      "covers": [],
+      "objectives": [
+        "Map a biological neuron onto an artificial one and compute its output, with and without bias.",
+        "Explain why activation functions must be non-linear, and why ReLU is popular.",
+        "Run one forward pass and one backpropagation pass by hand.",
+        "Pick a suitable network type (standard, RNN, CNN, GAN) for a task.",
+        "Trace a CNN: convolution → ReLU → pooling → flattening → ANN.",
+        "Calculate feature map sizes and pooling results."
+      ]
+    },
+    {
+      "id": "in-class-quiz-1",
+      "kind": "exam",
+      "name": "In-class Quiz 1",
+      "title": "In-class Quiz 1",
+      "number": 0,
+      "short": "IQ1",
+      "label": "Quiz",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "mock-a",
+      "kind": "exam",
+      "name": "Mock A",
+      "title": "Mock A",
+      "number": 0,
+      "short": "MockA",
+      "label": "Quiz 2 mock",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "mock-b",
+      "kind": "exam",
+      "name": "Mock B",
+      "title": "Mock B",
+      "number": 0,
+      "short": "MockB",
+      "label": "Quiz 2 mock",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "mock-c",
+      "kind": "exam",
+      "name": "Mock C",
+      "title": "Mock C",
+      "number": 0,
+      "short": "MockC",
+      "label": "Quiz 2 mock",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "original-mock",
+      "kind": "exam",
+      "name": "Original mock",
+      "title": "Original mock",
+      "number": 0,
+      "short": "Mock0",
+      "label": "Quiz 2 mock",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [],
+      "objectives": []
+    },
+    {
+      "id": "practice-quiz-1",
+      "kind": "exam",
+      "name": "Practice Quiz 1",
+      "title": "Practice Quiz 1",
+      "number": 0,
+      "short": "PQ1",
+      "label": "Quiz",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [
+        "l00",
+        "l01",
+        "l02",
+        "l03",
+        "l04",
+        "l05",
+        "l06",
+        "l07",
+        "l08",
+        "l09",
+        "l10",
+        "l11",
+        "l12",
+        "l13",
+        "l14"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "quiz-2-worked-answers",
+      "kind": "exam",
+      "name": "Quiz 2 worked answers",
+      "title": "Quiz 2 worked answers",
+      "number": 0,
+      "short": "Answers",
+      "label": "Quiz 2 mock",
+      "pdf": null,
+      "pageCount": 0,
+      "tags": [],
+      "covers": [],
+      "objectives": []
+    }
+  ]
+}

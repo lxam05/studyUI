@@ -4,6 +4,14 @@ import { persist } from "zustand/middleware";
 import type { Attempt, ChatMsg, Item, Note, Quiz } from "./types";
 
 type Progress = { pages: Record<number, number>; last: number; at?: number };
+type Chat = { sessionId?: string; messages: ChatMsg[] };
+/** A chat you've moved away from. `at` is when its last message was sent. */
+export type SavedChat = Chat & { id: string; at: number };
+const HISTORY_LIMIT = 40;
+
+/** Keep the chat you're leaving, newest first, unless it's empty. */
+const archive = (history: SavedChat[] = [], chat?: Chat): SavedChat[] =>
+  chat?.messages.length ? [{ ...chat, id: crypto.randomUUID(), at: Date.now() }, ...history].slice(0, HISTORY_LIMIT) : history;
 
 interface StudyState {
   theme: "system" | "light" | "dark";
@@ -13,8 +21,9 @@ interface StudyState {
   progress: Record<string, Progress>; // key: slug/itemId
   quizzes: Quiz[];
   notes: Note[];
-  positions: Record<string, { x: number; y: number }>;
-  chats: Record<string, { sessionId?: string; messages: ChatMsg[] }>;
+  positions: Record<string, { x: number; y: number }>; // key: slug|nodeId, relative to the module's lecture grid
+  chats: Record<string, Chat>; // the open chat per module
+  chatHistory: Record<string, SavedChat[]>;
   uploads: Record<string, Item[]>;
 
   set: (p: Partial<StudyState>) => void;
@@ -32,6 +41,8 @@ interface StudyState {
   patchMsg: (slug: string, id: string, f: (m: ChatMsg) => ChatMsg) => void;
   setSession: (slug: string, sessionId?: string) => void;
   newChat: (slug: string) => void;
+  openChat: (slug: string, id: string) => void;
+  deleteChat: (slug: string, id: string) => void;
   addUpload: (slug: string, item: Item) => void;
 }
 
@@ -47,6 +58,7 @@ export const useStudy = create<StudyState>()(
       notes: [],
       positions: {},
       chats: {},
+      chatHistory: {},
       uploads: {},
 
       set: (p) => set(p),
@@ -96,10 +108,34 @@ export const useStudy = create<StudyState>()(
         }),
       setSession: (slug, sessionId) =>
         set((s) => ({ chats: { ...s.chats, [slug]: { messages: s.chats[slug]?.messages ?? [], sessionId } } })),
-      newChat: (slug) => set((s) => ({ chats: { ...s.chats, [slug]: { messages: [] } } })),
+      newChat: (slug) =>
+        set((s) => ({
+          chats: { ...s.chats, [slug]: { messages: [] } },
+          chatHistory: { ...s.chatHistory, [slug]: archive(s.chatHistory[slug], s.chats[slug]) },
+        })),
+      openChat: (slug, id) =>
+        set((s) => {
+          const history = s.chatHistory[slug] ?? [];
+          const pick = history.find((c) => c.id === id);
+          if (!pick) return {};
+          const rest = archive(history.filter((c) => c.id !== id), s.chats[slug]);
+          return { chats: { ...s.chats, [slug]: { sessionId: pick.sessionId, messages: pick.messages } }, chatHistory: { ...s.chatHistory, [slug]: rest } };
+        }),
+      deleteChat: (slug, id) =>
+        set((s) => ({ chatHistory: { ...s.chatHistory, [slug]: (s.chatHistory[slug] ?? []).filter((c) => c.id !== id) } })),
       addUpload: (slug, item) => set((s) => ({ uploads: { ...s.uploads, [slug]: [...(s.uploads[slug] ?? []), item] } })),
     }),
-    { name: "study-v1", version: 1 },
+    {
+      name: "study-v1",
+      version: 2,
+      // v2: every module shares one workspace, so card positions are keyed by module.
+      migrate: (old, version) => {
+        const st = old as Partial<StudyState>;
+        if (version < 2 && st.positions)
+          st.positions = Object.fromEntries(Object.entries(st.positions).map(([k, v]) => [`infosec|${k}`, v]));
+        return st as StudyState;
+      },
+    },
   ),
 );
 

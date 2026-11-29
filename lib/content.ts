@@ -43,8 +43,8 @@ export async function pdfSource(slug: string, item: Item): Promise<string | null
 export const itemHref = (slug: string, item: Pick<Item, "id" | "kind">, page?: number) =>
   `/m/${slug}/${item.kind === "exam" ? "exam" : "lecture"}/${item.id}${page ? `?page=${page}` : ""}`;
 
-export const itemLabel = (item: Pick<Item, "kind" | "number" | "uploaded">) =>
-  item.uploaded ? "Upload" : item.kind === "exam" ? `Tutorial ${item.number}` : `Lecture ${String(item.number).padStart(2, "0")}`;
+export const itemLabel = (item: Pick<Item, "kind" | "number" | "uploaded" | "label">) =>
+  item.uploaded ? "Upload" : item.label ?? (item.kind === "exam" ? `Tutorial ${item.number}` : `Lecture ${String(item.number).padStart(2, "0")}`);
 
-export const itemShort = (item: Pick<Item, "kind" | "number">) =>
-  item.kind === "exam" ? `T${item.number}` : `L${String(item.number).padStart(2, "0")}`;
+export const itemShort = (item: Pick<Item, "kind" | "number" | "short">) =>
+  item.short ?? (item.kind === "exam" ? `T${item.number}` : `L${String(item.number).padStart(2, "0")}`);

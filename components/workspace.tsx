@@ -1,5 +1,5 @@
 "use client";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Background,
@@ -15,28 +15,33 @@ import {
   type NodeChange,
   type NodeProps,
 } from "@xyflow/react";
-import { motion } from "motion/react";
-import { ArrowUpRight, ChevronDown, Maximize, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, LayoutGrid, Maximize, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
-import { useModule } from "./module-context";
+import { useModule, useModules } from "./module-context";
 import { Markdown } from "./markdown";
 import { Sparkbars, fmtSecs } from "./sparkbars";
 import { SEEN_SECS, itemHref, itemLabel, itemShort } from "@/lib/content";
 import { progressKey, useComposer, useStudy, useView } from "@/lib/store";
-import type { Item, Note, Quiz, Verdict } from "@/lib/types";
+import type { Item, ModuleData, Note, Quiz, Verdict } from "@/lib/types";
 
 const COLS = 4;
 const COL = 312;
 const ROW = 292;
 const CARD_W = 280;
-const FIT = { padding: 0.06, maxZoom: 1, nodes: [{ id: "spacer" }, { id: "label:lectures" }, { id: "item:l00" }, { id: "item:l03" }, { id: "item:l08" }] };
+const REGION_W = (COLS - 1) * COL + CARD_W; // an open module's width
+const GAP = 140; // between modules
+const GRID_Y = 250; // lecture cards start this far below a module's title card
+const TOP = 76; // room for the overview bar floating above the canvas
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 type LectureData = { item: Item; slug: string; recent: boolean };
-type ExamData = { item: Item; slug: string };
-type QuizData = { quiz: Quiz; slug: string };
-type NoteData = { note: Note; slug: string };
+type ExamData = { item: Item; slug: string; items: Item[] };
+type QuizData = { quiz: Quiz; slug: string; items: Item[] };
+type NoteData = { note: Note; slug: string; items: Item[] };
 type LabelData = { text: string; sub?: string };
+type ModuleNodeData = { mod: ModuleData; open: boolean };
 
 export function Workspace({ slug }: { slug: string }) {
   return (
@@ -46,79 +51,135 @@ export function Workspace({ slug }: { slug: string }) {
   );
 }
 
+/** Where each module sits: the open one is a full grid, the rest are a single title card. */
+function layoutModules(mods: ModuleData[], slug: string) {
+  const origin: Record<string, number> = {};
+  let x = 0;
+  for (const m of mods) {
+    origin[m.slug] = x;
+    x += (m.slug === slug ? REGION_W : CARD_W) + GAP;
+  }
+  return origin;
+}
+
 function Canvas({ slug }: { slug: string }) {
   const router = useRouter();
-  const { lectures, exams, item } = useModule();
+  const mods = useModules();
   const allQuizzes = useStudy((s) => s.quizzes);
   const allNotes = useStudy((s) => s.notes);
-  const quizzes = useMemo(() => allQuizzes.filter((q) => q.slug === slug), [allQuizzes, slug]);
-  const notes = useMemo(() => allNotes.filter((n) => n.slug === slug), [allNotes, slug]);
   const positions = useStudy((s) => s.positions);
   const progress = useStudy((s) => s.progress);
   const setView = useView((s) => s.set);
   const [hover, setHover] = useState<string | null>(null);
+  const [settling, setSettling] = useState(false);
   const flow = useReactFlow();
+  const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => setView({ screen: "workspace", itemId: undefined, page: undefined, quizId: undefined }), [setView]);
 
-  const recentId = useMemo(() => {
-    let best: string | undefined, at = 0;
-    for (const l of lectures) {
-      const p = progress[progressKey(slug, l.id)];
-      if (p?.at && p.at > at) {
-        at = p.at;
-        best = l.id;
-      }
-    }
-    return best;
-  }, [lectures, progress, slug]);
+  const origin = useMemo(() => layoutModules(mods, slug), [mods, slug]);
 
   const computed = useMemo<Node[]>(() => {
     const out: Node[] = [];
-    const pos = (id: string, x: number, y: number) => positions[id] ?? { x, y };
-    // Room for the overview panel that floats above the canvas.
-    out.push({ id: "spacer", type: "spacer", position: { x: 0, y: -230 }, data: {}, draggable: false, selectable: false, focusable: false });
-    out.push({ id: "label:lectures", type: "label", position: pos("label:lectures", 0, -60), data: { text: "Lectures", sub: `${lectures.length} decks · double-click to open` }, draggable: false, selectable: false });
-    lectures.forEach((l, i) => {
+    for (const m of mods) {
+      const ox = origin[m.slug];
+      const open = m.slug === slug;
+      const k = (id: string) => `${m.slug}|${id}`;
+      const pos = (id: string, x: number, y: number) => {
+        const p = positions[k(id)] ?? { x, y };
+        return { x: ox + p.x, y: GRID_Y + p.y };
+      };
+      // Closed modules keep their cards tucked behind the title card, so opening
+      // one drops them out into the grid and closing folds them back in.
+      const tuck = { x: ox, y: 24 };
+      let n = 0;
+      const child = (node: Omit<Node, "position">, at: { x: number; y: number }): Node => {
+        const i = n++;
+        return {
+          ...node,
+          position: open ? at : tuck,
+          className: open ? undefined : "ws-tuck",
+          draggable: open,
+          selectable: open,
+          deletable: open,
+          focusable: open,
+          zIndex: open ? 1 : 0,
+          style: { transitionDelay: open ? `${Math.min(i * 16, 360)}ms` : "0ms" },
+        };
+      };
+
       out.push({
-        id: `item:${l.id}`,
-        type: "lecture",
-        position: pos(`item:${l.id}`, (i % COLS) * COL, Math.floor(i / COLS) * ROW),
-        data: { item: l, slug, recent: l.id === recentId } satisfies LectureData,
+        id: k("module"),
+        type: "module",
+        position: { x: ox, y: 0 },
+        data: { mod: m, open } satisfies ModuleNodeData,
+        draggable: false,
+        selectable: false,
+        zIndex: 2,
       });
-    });
-    const py = Math.ceil(lectures.length / COLS) * ROW + 110;
-    out.push({ id: "label:practice", type: "label", position: pos("label:practice", 0, py - 60), data: { text: "Practice", sub: "Sample exams, quizzes & notes" }, draggable: false, selectable: false });
-    const practice: Node[] = [
-      ...exams.map((e) => ({ id: `item:${e.id}`, type: "exam", data: { item: e, slug } satisfies ExamData })),
-      ...quizzes.map((q) => ({ id: `quiz:${q.id}`, type: "quiz", data: { quiz: q, slug } satisfies QuizData })),
-      ...notes.map((n) => ({ id: `note:${n.id}`, type: "note", data: { note: n, slug } satisfies NoteData })),
-    ].map((n, k) => ({ ...n, position: pos(n.id, (k % COLS) * COL, py + Math.floor(k / COLS) * 280) }) as Node);
-    out.push(...practice);
+
+      const lectures = m.items.filter((i) => i.kind === "lecture");
+      const exams = m.items.filter((i) => i.kind === "exam");
+      const quizzes = allQuizzes.filter((q) => q.slug === m.slug);
+      const notes = allNotes.filter((x) => x.slug === m.slug);
+
+      let recentId: string | undefined, at = 0;
+      for (const l of lectures) {
+        const p = progress[progressKey(m.slug, l.id)];
+        if (p?.at && p.at > at) {
+          at = p.at;
+          recentId = l.id;
+        }
+      }
+
+      out.push(child({ id: k("label:lectures"), type: "label", data: { text: "Lectures", sub: `${lectures.length} decks · double-click to open` } satisfies LabelData }, { x: ox, y: GRID_Y - 56 }));
+      lectures.forEach((l, i) =>
+        out.push(child({ id: k(`item:${l.id}`), type: "lecture", data: { item: l, slug: m.slug, recent: l.id === recentId } satisfies LectureData }, pos(`item:${l.id}`, (i % COLS) * COL, Math.floor(i / COLS) * ROW))),
+      );
+      const py = Math.ceil(lectures.length / COLS) * ROW + 110;
+      const practice = [
+        ...exams.map((e) => ({ id: `item:${e.id}`, type: "exam", data: { item: e, slug: m.slug, items: m.items } satisfies ExamData })),
+        ...quizzes.map((q) => ({ id: `quiz:${q.id}`, type: "quiz", data: { quiz: q, slug: m.slug, items: m.items } satisfies QuizData })),
+        ...notes.map((x) => ({ id: `note:${x.id}`, type: "note", data: { note: x, slug: m.slug, items: m.items } satisfies NoteData })),
+      ];
+      if (practice.length)
+        out.push(child({ id: k("label:practice"), type: "label", data: { text: "Practice", sub: "Tutorials, labs, quizzes & notes" } satisfies LabelData }, { x: ox, y: GRID_Y + py - 56 }));
+      practice.forEach((p, j) => out.push(child({ ...p, id: k(p.id) }, pos(p.id, (j % COLS) * COL, py + Math.floor(j / COLS) * 280))));
+    }
     return out;
-  }, [lectures, exams, quizzes, notes, positions, slug, recentId]);
+  }, [mods, origin, slug, allQuizzes, allNotes, positions, progress]);
 
   const [nodes, setNodes] = useState<Node[]>(computed);
   useEffect(() => {
-    setNodes((prev) => computed.map((n) => ({ ...n, selected: prev.find((p) => p.id === n.id)?.selected })));
+    setNodes((prev) => computed.map((n) => ({ ...n, selected: n.selectable ? prev.find((p) => p.id === n.id)?.selected : false })));
   }, [computed]);
   const onNodesChange = useCallback((c: NodeChange[]) => setNodes((ns) => applyNodeChanges(c, ns)), []);
 
+  // Edges only for the open module; the others are folded away.
   const edges = useMemo<Edge[]>(() => {
+    const m = mods.find((x) => x.slug === slug);
+    if (!m) return [];
+    const k = (id: string) => `${slug}|${id}`;
+    const has = (id: string) => m.items.some((i) => i.id === id);
+    const lectures = m.items.filter((i) => i.kind === "lecture");
     const e: Edge[] = [];
     lectures.forEach((l, i) => {
       const next = lectures[i + 1];
-      if (next && i % COLS !== COLS - 1) e.push({ id: `seq:${l.id}`, source: `item:${l.id}`, target: `item:${next.id}`, className: "edge-seq", sourceHandle: "r", targetHandle: "l" });
+      if (next && i % COLS !== COLS - 1) e.push({ id: `seq:${l.id}`, source: k(`item:${l.id}`), target: k(`item:${next.id}`), className: "edge-seq", sourceHandle: "r", targetHandle: "l" });
     });
-    exams.forEach((x) =>
-      x.covers.forEach((c) => item(c) && e.push({ id: `ex:${x.id}:${c}`, source: `item:${x.id}`, target: `item:${c}`, sourceHandle: "t", targetHandle: "b" })),
-    );
-    quizzes.forEach((q) =>
-      [...new Set(q.questions.map((x) => x.lectureId))].forEach(
-        (c) => item(c) && e.push({ id: `qz:${q.id}:${c}`, source: `quiz:${q.id}`, target: `item:${c}`, className: "edge-quiz", sourceHandle: "t", targetHandle: "b" }),
-      ),
-    );
-    notes.forEach((n) => item(n.lectureId) && e.push({ id: `nt:${n.id}`, source: `note:${n.id}`, target: `item:${n.lectureId}`, className: "edge-note", sourceHandle: "t", targetHandle: "b" }));
+    m.items
+      .filter((i) => i.kind === "exam")
+      .forEach((x) => x.covers.forEach((c) => has(c) && e.push({ id: `ex:${x.id}:${c}`, source: k(`item:${x.id}`), target: k(`item:${c}`), sourceHandle: "t", targetHandle: "b" })));
+    allQuizzes
+      .filter((q) => q.slug === slug)
+      .forEach((q) =>
+        [...new Set(q.questions.map((x) => x.lectureId))].forEach(
+          (c) => has(c) && e.push({ id: `qz:${q.id}:${c}`, source: k(`quiz:${q.id}`), target: k(`item:${c}`), className: "edge-quiz", sourceHandle: "t", targetHandle: "b" }),
+        ),
+      );
+    allNotes
+      .filter((n) => n.slug === slug)
+      .forEach((n) => has(n.lectureId) && e.push({ id: `nt:${n.id}`, source: k(`note:${n.id}`), target: k(`item:${n.lectureId}`), className: "edge-note", sourceHandle: "t", targetHandle: "b" }));
     return e.map((x) => {
       const lit = hover && (x.source === hover || x.target === hover);
       return {
@@ -128,7 +189,46 @@ function Canvas({ slug }: { slug: string }) {
         zIndex: lit ? 1 : 0,
       };
     });
-  }, [lectures, exams, quizzes, notes, item, hover]);
+  }, [mods, slug, allQuizzes, allNotes, hover]);
+
+  /** Glide the camera to a module: its full width in view, title card at the top. */
+  const focus = useCallback(
+    (s: string, duration: number) => {
+      const box = wrap.current?.getBoundingClientRect();
+      if (!box || origin[s] === undefined) return;
+      const pad = 56;
+      const zoom = Math.max(0.35, Math.min(1, (box.width - 2 * pad) / REGION_W));
+      const x = pad + Math.max(0, (box.width - 2 * pad - REGION_W * zoom) / 2) - origin[s] * zoom;
+      flow.setViewport({ x, y: TOP, zoom }, { duration });
+    },
+    [flow, origin],
+  );
+
+  /** Zoom out until every module fits below the overview bar. */
+  const showAll = useCallback(() => {
+    const box = wrap.current?.getBoundingClientRect();
+    if (!box) return;
+    const b = flow.getNodesBounds(flow.getNodes().filter((n) => !n.className?.includes("ws-tuck")));
+    const pad = 48;
+    const zoom = Math.max(0.15, Math.min(1, (box.width - 2 * pad) / b.width, (box.height - TOP - 90) / b.height));
+    flow.setViewport({ x: (box.width - b.width * zoom) / 2 - b.x * zoom, y: TOP - b.y * zoom, zoom }, { duration: 450 });
+  }, [flow]);
+
+  // Switching modules: fold the old one, drop the new one open, and pan across.
+  const focused = useRef<string | null>(null);
+  useEffect(() => {
+    if (!mods.length || origin[slug] === undefined || focused.current === slug) return;
+    const first = focused.current === null;
+    focused.current = slug;
+    if (first) {
+      requestAnimationFrame(() => focus(slug, 0));
+      return;
+    }
+    setSettling(true);
+    focus(slug, 750);
+    const t = setTimeout(() => setSettling(false), 700);
+    return () => clearTimeout(t);
+  }, [mods.length, origin, slug, focus]);
 
   const onNodesDelete = useCallback((del: Node[]) => {
     const st = useStudy.getState();
@@ -146,24 +246,32 @@ function Canvas({ slug }: { slug: string }) {
   }, []);
 
   return (
-    <div className="relative h-full w-full">
+    <div ref={wrap} className={clsx("relative h-full w-full", settling && "ws-settling")}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
-        onNodeDragStop={(_, n) => useStudy.getState().setPosition(n.id, n.position)}
+        onNodeDragStop={(_, n) => {
+          const s = n.id.split("|")[0];
+          useStudy.getState().setPosition(n.id, { x: n.position.x - origin[s], y: n.position.y - GRID_Y });
+        }}
         onNodesDelete={onNodesDelete}
         onBeforeDelete={async ({ nodes }) => ({ nodes: nodes.filter((n) => n.type === "quiz" || n.type === "note"), edges: [] })}
         onNodeMouseEnter={(_, n) => setHover(n.id)}
         onNodeMouseLeave={() => setHover(null)}
-        onNodeDoubleClick={(_, n) => {
-          if (n.type === "lecture" || n.type === "exam") router.push(itemHref(slug, (n.data as LectureData).item));
-          if (n.type === "quiz") router.push(`/m/${slug}/quiz/${(n.data as QuizData).quiz.id}`);
+        onNodeClick={(_, n) => {
+          if (n.type === "module") {
+            const s = (n.data as ModuleNodeData).mod.slug;
+            if (s === slug) focus(s, 400);
+            else router.push(`/m/${s}`);
+          }
         }}
-        fitView
-        fitViewOptions={FIT}
-        minZoom={0.25}
+        onNodeDoubleClick={(_, n) => {
+          if (n.type === "lecture" || n.type === "exam") router.push(itemHref((n.data as LectureData).slug, (n.data as LectureData).item));
+          if (n.type === "quiz") router.push(`/m/${(n.data as QuizData).slug}/quiz/${(n.data as QuizData).quiz.id}`);
+        }}
+        minZoom={0.15}
         maxZoom={1.6}
         proOptions={{ hideAttribution: true }}
         deleteKeyCode={["Backspace", "Delete"]}
@@ -189,17 +297,19 @@ function Canvas({ slug }: { slug: string }) {
         <button className="icon-btn press" onClick={() => flow.zoomIn({ duration: 200 })} aria-label="Zoom in">
           <Plus size={15} />
         </button>
-        <button className="icon-btn press" onClick={() => flow.fitView({ ...FIT, duration: 300 })} aria-label="Fit to screen">
+        <button className="icon-btn press" onClick={() => focus(slug, 300)} aria-label="Back to this module" title="Back to this module">
           <Maximize size={14} />
+        </button>
+        <button className="icon-btn press" onClick={showAll} aria-label="See every module" title="See every module">
+          <LayoutGrid size={14} />
         </button>
         <div className="mx-1 h-5 w-px bg-line" />
         <button
           className="btn btn-ghost press"
           onClick={() => {
             const prev = useStudy.getState().positions;
-            useStudy.getState().resetPositions(Object.keys(prev));
-            setTimeout(() => flow.fitView({ ...FIT, duration: 300 }), 50);
-            toast("Tidied the workspace", { action: { label: "Undo", onClick: () => useStudy.getState().set({ positions: prev }) } });
+            useStudy.getState().resetPositions(Object.keys(prev).filter((key) => key.startsWith(`${slug}|`)));
+            toast("Tidied this module", { action: { label: "Undo", onClick: () => useStudy.getState().set({ positions: prev }) } });
           }}
         >
           <Wand2 size={14} /> Tidy
@@ -218,36 +328,28 @@ function Canvas({ slug }: { slug: string }) {
   );
 }
 
-/* ─── Overview strip ─────────────────────────────────────────────── */
+/* ─── Overview bar ───────────────────────────────────────────────── */
 
 function Overview({ slug }: { slug: string }) {
   const { mod, lectures } = useModule();
   const progress = useStudy((s) => s.progress);
   const allQuizzes = useStudy((s) => s.quizzes);
-  const [open, setOpen] = useState(true);
 
   const stats = useMemo(() => {
     let seen = 0, total = 0, secs = 0;
-    const perLecture: Record<number, number> = {};
-    lectures.forEach((l, i) => {
+    lectures.forEach((l) => {
       const p = progress[progressKey(slug, l.id)]?.pages ?? {};
-      const s = Object.values(p).filter((v) => v >= SEEN_SECS).length;
-      seen += s;
+      seen += Object.values(p).filter((v) => v >= SEEN_SECS).length;
       total += l.pageCount;
       secs += Object.values(p).reduce((a, b) => a + b, 0);
-      perLecture[i + 1] = l.pageCount ? (s / l.pageCount) * 90 : 0;
     });
     let answered = 0, correct = 0;
-    const perQuiz: Record<number, number> = {};
-    allQuizzes.filter((q) => q.slug === slug).forEach((q, i) => {
-      const a = q.attempts.at(-1);
-      const rs = a?.responses.filter((r) => r?.verdict) ?? [];
+    allQuizzes.filter((q) => q.slug === slug).forEach((q) => {
+      const rs = q.attempts.at(-1)?.responses.filter((r) => r?.verdict) ?? [];
       answered += rs.length;
-      const c = rs.reduce((s, r) => s + (r.verdict === "correct" ? 1 : r.verdict === "partial" ? 0.5 : 0), 0);
-      correct += c;
-      perQuiz[i + 1] = rs.length ? (c / rs.length) * 90 : 0;
+      correct += rs.reduce((s, r) => s + (r.verdict === "correct" ? 1 : r.verdict === "partial" ? 0.5 : 0), 0);
     });
-    return { seen, total, secs, answered, acc: answered ? correct / answered : null, perLecture, perQuiz, quizCount: Object.keys(perQuiz).length };
+    return { seen, total, secs, answered, acc: answered ? correct / answered : null };
   }, [lectures, progress, allQuizzes, slug]);
 
   const hour = new Date().getHours();
@@ -257,49 +359,41 @@ function Overview({ slug }: { slug: string }) {
     <motion.div
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.16, 1, 0.3, 1] } }}
-      className="pointer-events-none absolute inset-x-5 top-5 z-10 flex justify-between gap-4"
+      className="pointer-events-none absolute inset-x-5 top-4 z-10 flex"
     >
-      <div className="pointer-events-auto card w-full max-w-[980px] overflow-hidden bg-surface/92 shadow-[var(--shadow-2)] backdrop-blur">
-        <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-4 px-5 py-3.5 text-left">
-          <div className="min-w-0 flex-1">
-            <div className="label">
-              {mod?.code} · {mod?.term}
-            </div>
-            <div className="mt-1 text-[20px] font-medium leading-none tracking-[-0.03em]">
-              {greet}. <span className="text-muted">Here&apos;s where you are in {mod?.title}.</span>
-            </div>
-          </div>
-          <ChevronDown size={16} className={clsx("text-muted transition-transform duration-200", !open && "-rotate-90")} />
-        </button>
-        <motion.div
-          initial={false}
-          animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
-          transition={{ duration: open ? 0.25 : 0.14, ease: open ? [0.16, 1, 0.3, 1] : [0.7, 0, 0.84, 0] }}
-          className="overflow-hidden"
-        >
-          <div className="grid grid-cols-4 border-t border-line">
-            <Stat label="Slides seen" value={`${stats.seen}`} unit={`/ ${stats.total}`} bars={stats.perLecture} count={lectures.length} />
-            <Stat label="Time on slides" value={fmtSecs(stats.secs)} bars={stats.perLecture} count={lectures.length} dim />
-            <Stat label="Questions answered" value={`${stats.answered}`} bars={stats.perQuiz} count={Math.max(stats.quizCount, 1)} dim />
-            <Stat label="Accuracy" value={stats.acc === null ? "–" : `${Math.round(stats.acc * 100)}%`} bars={stats.perQuiz} count={Math.max(stats.quizCount, 1)} last />
-          </div>
-        </motion.div>
+      <div className="pointer-events-auto card flex min-w-0 max-w-full items-center gap-4 bg-surface/92 py-2 pl-4 pr-2 shadow-[var(--shadow-2)] backdrop-blur">
+        <div className="flex min-w-0 items-baseline gap-1 whitespace-nowrap text-[13.5px] font-medium tracking-[-0.015em]">
+          <span className="shrink-0">{greet}.</span>
+          <span className="min-w-0 truncate text-muted">Here&apos;s where you are in</span>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={mod?.slug}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] } }}
+              exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}
+              className="shrink-0"
+            >
+              {mod?.title}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+        <div className="flex shrink-0 items-center gap-px rounded-[10px] bg-sunken p-0.5">
+          <Stat label="slides seen" value={`${stats.seen}`} unit={`/${stats.total}`} />
+          <Stat label="on slides" value={fmtSecs(stats.secs)} />
+          <Stat label="answered" value={`${stats.answered}`} />
+          <Stat label="accuracy" value={stats.acc === null ? "–" : `${Math.round(stats.acc * 100)}%`} />
+        </div>
       </div>
     </motion.div>
   );
 }
 
-function Stat({ label, value, unit, bars, count, dim, last }: { label: string; value: string; unit?: string; bars: Record<number, number>; count: number; dim?: boolean; last?: boolean }) {
+function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className={clsx("px-5 pb-4 pt-3.5", !last && "border-r border-line")}>
-      <div className="text-[12px] text-muted">{label}</div>
-      <div className="mt-1.5 flex items-baseline gap-1.5">
-        <span className="num text-[30px] font-medium leading-none tracking-[-0.045em]">{value}</span>
-        {unit && <span className="num text-[13px] text-faint">{unit}</span>}
-      </div>
-      <div className={clsx("mt-3", dim && "opacity-70")}>
-        <Sparkbars count={count} values={bars} height={18} />
-      </div>
+    <div className="flex items-baseline gap-1 rounded-[8px] bg-surface px-2.5 py-1">
+      <span className="num text-[13px] font-medium tracking-[-0.02em]">{value}</span>
+      {unit && <span className="num -ml-0.5 text-[11px] text-faint">{unit}</span>}
+      <span className="text-[11px] text-muted">{label}</span>
     </div>
   );
 }
@@ -318,6 +412,48 @@ function Handles() {
     </>
   );
 }
+
+const ModuleNode = memo(function ModuleNode({ data }: NodeProps<Node<ModuleNodeData>>) {
+  const { mod, open } = data;
+  const progress = useStudy((s) => s.progress);
+  const lectures = mod.items.filter((i) => i.kind === "lecture");
+  const practice = mod.items.length - lectures.length;
+  // One bar per lecture: how much of its deck you've seen.
+  const bars = Object.fromEntries(
+    lectures.map((l, i) => {
+      const p = progress[progressKey(mod.slug, l.id)]?.pages ?? {};
+      const seen = Object.values(p).filter((v) => v >= SEEN_SECS).length;
+      return [i + 1, l.pageCount ? (seen / l.pageCount) * 100 : 0];
+    }),
+  );
+  return (
+    <div
+      className={clsx("node-card card cursor-pointer overflow-hidden p-4", !open && "hover:border-line-2")}
+      style={{ width: open ? REGION_W : CARD_W, transition: `width 520ms ${EASE}, border-color 150ms` }}
+    >
+      <div className="flex items-start gap-6">
+        <div className="min-w-0 flex-1">
+          <div className="label flex items-center gap-2">
+            {mod.code} · {mod.term}
+            {open && <span className="inline-flex items-center gap-1 text-accent"><span className="size-1.5 rounded-full bg-accent" /> Open</span>}
+          </div>
+          <div className={clsx("mt-1.5 font-medium leading-tight tracking-[-0.025em] transition-[font-size] duration-300", open ? "text-[22px]" : "text-[16px]")}>{mod.title}</div>
+          <div className="mt-1 truncate text-[12px] text-muted">
+            {open ? [mod.lecturer, mod.assessment].filter(Boolean).join(" · ") : `${lectures.length} lectures${practice ? ` · ${practice} practice` : ""}`}
+          </div>
+        </div>
+        {!open && <ArrowUpRight size={15} className="mt-0.5 shrink-0 text-faint" />}
+      </div>
+      <div className="mt-3.5 flex gap-[3px]" title="Slides seen, one bar per lecture">
+        {lectures.map((l, i) => (
+          <span key={l.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line-2">
+            <span className="block h-full rounded-full bg-ink-2" style={{ width: `${bars[i + 1]}%` }} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+});
 
 const LabelNode = memo(function LabelNode({ data }: NodeProps<Node<LabelData>>) {
   return (
@@ -382,20 +518,22 @@ const LectureNode = memo(function LectureNode({ data }: NodeProps<Node<LectureDa
 });
 
 const ExamNode = memo(function ExamNode({ data }: NodeProps<Node<ExamData>>) {
-  const { item, slug } = data;
+  const { item, slug, items } = data;
   const router = useRouter();
-  const { item: get } = useModule();
+  const get = (id: string) => items.find((i) => i.id === id);
+  const shown = item.covers.slice(0, 6);
   return (
     <div className="node-card card w-[280px] p-4" style={{ width: CARD_W }}>
       <Handles />
       <div className="flex items-center justify-between">
-        <span className="label">Sample exam · {itemShort(item)}</span>
-        <span className="font-mono text-[10.5px] text-faint">{item.pageCount}p</span>
+        <span className="label">{itemLabel(item)}</span>
+        <span className="font-mono text-[10.5px] text-faint">{item.pageCount ? `${item.pageCount}p` : "Notes"}</span>
       </div>
       <div className="mt-2 text-[15px] font-medium tracking-[-0.02em]">{item.title}</div>
-      <div className="mt-1 text-[11.5px] text-muted">Exam-style questions with worked answers</div>
+      {item.tags.length > 0 && <div className="mt-1 truncate text-[11.5px] text-muted">{item.tags.join(" · ")}</div>}
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {item.covers.map((c) => {
+        {item.covers.length > shown.length && <span className="order-last font-mono text-[10.5px] leading-[22px] text-faint">+{item.covers.length - shown.length}</span>}
+        {shown.map((c) => {
           const l = get(c);
           return (
             l && (
@@ -421,9 +559,9 @@ const ExamNode = memo(function ExamNode({ data }: NodeProps<Node<ExamData>>) {
 const VERDICT_COLOR: Record<Verdict, string> = { correct: "var(--good)", partial: "var(--warn)", incorrect: "var(--bad)" };
 
 const QuizNode = memo(function QuizNode({ data }: NodeProps<Node<QuizData>>) {
-  const { quiz, slug } = data;
+  const { quiz, slug, items } = data;
   const router = useRouter();
-  const { item } = useModule();
+  const item = (id: string) => items.find((i) => i.id === id);
   const last = quiz.attempts.at(-1);
   const graded = last?.responses.filter((r) => r?.verdict) ?? [];
   const score = graded.reduce((s, r) => s + (r.verdict === "correct" ? 1 : r.verdict === "partial" ? 0.5 : 0), 0);
@@ -473,9 +611,9 @@ const QuizNode = memo(function QuizNode({ data }: NodeProps<Node<QuizData>>) {
 });
 
 const NoteNode = memo(function NoteNode({ data, selected }: NodeProps<Node<NoteData>>) {
-  const { note, slug } = data;
+  const { note, slug, items } = data;
   const router = useRouter();
-  const { item, items } = useModule();
+  const item = (id: string) => items.find((i) => i.id === id);
   const l = item(note.lectureId);
   return (
     <div className="node-card card w-[280px] p-4" style={{ width: CARD_W }}>
@@ -506,5 +644,4 @@ const NoteNode = memo(function NoteNode({ data, selected }: NodeProps<Node<NoteD
   );
 });
 
-const SpacerNode = () => <div style={{ width: 20, height: 20 }} />;
-const nodeTypes = { spacer: SpacerNode, lecture: LectureNode, exam: ExamNode, quiz: QuizNode, note: NoteNode, label: LabelNode };
+const nodeTypes = { module: ModuleNode, lecture: LectureNode, exam: ExamNode, quiz: QuizNode, note: NoteNode, label: LabelNode };
