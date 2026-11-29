@@ -251,6 +251,13 @@ http.createServer(async (req, res) => {
   if (req.url === "/chat") return chat(req, res, body);
   if (req.url === "/grade") return grade(req, res, body);
   send(res, 404, { error: "Not found" });
+}).on("error", (e) => {
+  if (e.code === "EADDRINUSE") {
+    console.log(`\n  The bridge is already running on port ${PORT}, so Claude is ready. Nothing to do.`);
+    console.log(`  To restart it: kill $(lsof -t -iTCP:${PORT} -sTCP:LISTEN) && npm run claude\n`);
+    process.exit(0);
+  }
+  throw e;
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`\n  Study ↔ Claude bridge running on http://localhost:${PORT}`);
   console.log(`  Using your Claude Code login (run \`claude\` then /login if it isn't signed in).`);
