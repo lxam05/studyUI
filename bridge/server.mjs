@@ -268,6 +268,83 @@ Confidence: ${body.confidence ?? "not given"}`;
   }
 }
 
+// Blurting: the student writes everything they know about a topic from memory,
+// and Claude finds the gaps against the slides, explained in the student's own words.
+const BLURT_SCHEMA = {
+  type: "object",
+  properties: {
+    solid: {
+      type: "array",
+      description: "2-4 things they clearly know, each restated briefly in their own words",
+      items: { type: "string" },
+    },
+    gaps: {
+      type: "array",
+      description: "The most important things missing or wrong, most important first, at most 6",
+      items: {
+        type: "object",
+        properties: {
+          kind: { type: "string", enum: ["missing", "mixed_up", "vague"] },
+          yourWords: { type: "string", description: "The exact phrase from their blurt this builds on, copied word for word. Empty if the topic is missing entirely." },
+          gap: { type: "string", description: "One or two sentences, in the student's own vocabulary and tone, saying what's missing or off" },
+          fix: { type: "string", description: "The missing piece, explained the way the student would say it. Introduce at most one slide term, glossed in their words." },
+          lectureId: { type: "string", description: "Lecture id where this is covered, or empty" },
+          page: { type: "number", description: "Slide page where this is covered, or 0" },
+        },
+        required: ["kind", "yourWords", "gap", "fix", "lectureId", "page"],
+      },
+    },
+    next: { type: "string", description: "The one thing to go and revise next, in a single sentence in their words" },
+  },
+  required: ["solid", "gaps", "next"],
+};
+
+async function blurt(req, res, body) {
+  const slug = String(body.slug ?? "");
+  const ids = Array.isArray(body.lectureIds) ? body.lectureIds.slice(0, 4) : [];
+  let slides = "";
+  for (const id of ids) {
+    try {
+      const pages = await lecturePages(body.origin ?? "", slug, id);
+      slides += `\n<lecture id="${id}">\n${pages.map((t, i) => `[p.${i + 1}] ${t}`).join("\n")}\n</lecture>`;
+    } catch (e) {
+      console.log(`blurt: ${e.message}`);
+    }
+  }
+  const prompt = `The student "blurted": they wrote down everything they can remember about a topic, from memory, without notes.
+Compare it with the lecture slides and find the gaps in their knowledge.
+
+Topic: ${body.topic || "(see the slides below)"}
+${slides ? `\nThe slides for this topic:${slides.slice(0, 60000)}` : ""}
+
+<blurt>
+${body.text}
+</blurt>
+
+How to write the feedback (this matters most):
+- Write in the student's own language. Reuse their words, phrases, metaphors and level of formality. If they say "the thing that checks the password", you say "the thing that checks the password", not the textbook term.
+- Build each gap on something they actually wrote: quote their exact phrase in yourWords, then say what's missing from it or what's off, as a continuation of their own sentence.
+- Only bring in a slide term when they'll need it for the exam, and then explain it in their words first.
+- Short, plain sentences. No jargon they didn't use, no padding, no praise beyond the "solid" list.
+- Judge against the slides: what the slides treat as important and they left out is a gap; extra correct detail beyond the slides is fine.`;
+  try {
+    let out = null;
+    for await (const m of query({
+      prompt,
+      options: {
+        model: MODEL, cwd: CWD, settingSources: [], tools: [], ...NO_ACCOUNT_TOOLS, maxTurns: 3, persistSession: false,
+        systemPrompt: "You help a university student find gaps in what they remember, using their own words so the feedback is instantly clear to them." + rules(),
+        outputFormat: { type: "json_schema", schema: BLURT_SCHEMA },
+      },
+    })) {
+      if (m.type === "result") out = m.structured_output ?? (m.result ? JSON.parse(m.result) : null);
+    }
+    send(res, 200, out ?? { error: "No feedback returned" });
+  } catch (e) {
+    send(res, 500, { error: String(e?.message ?? e) });
+  }
+}
+
 function send(res, status, obj) {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(obj));
@@ -294,6 +371,7 @@ http.createServer(async (req, res) => {
   try { body = JSON.parse(raw); } catch { return send(res, 400, { error: "Bad JSON" }); }
   if (req.url === "/chat") return chat(req, res, body);
   if (req.url === "/grade") return grade(req, res, body);
+  if (req.url === "/blurt") return blurt(req, res, body);
   send(res, 404, { error: "Not found" });
 }).on("error", (e) => {
   if (e.code === "EADDRINUSE") {

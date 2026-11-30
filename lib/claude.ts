@@ -1,5 +1,6 @@
 "use client";
 import { create } from "zustand";
+import type { BlurtFeedback } from "./types";
 
 export const BRIDGE_URL =
   (typeof window !== "undefined" && localStorage.getItem("study-bridge-url")) || "http://127.0.0.1:4517";
@@ -77,5 +78,16 @@ export async function gradeAnswer(body: {
   });
   const j = await r.json();
   if (!r.ok || j.error) throw new Error(j.error ?? "Grading failed");
+  return j;
+}
+
+export async function checkBlurt(body: { slug: string; topic: string; lectureIds: string[]; text: string }): Promise<BlurtFeedback> {
+  const r = await fetch(`${BRIDGE_URL}/blurt`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...body, origin: window.location.origin }),
+  });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error ?? "Claude couldn’t read that");
   return j;
 }

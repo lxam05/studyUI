@@ -79,7 +79,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
         <Pomodoro />
         <CommandMenu slug={slug} open={cmd} onClose={() => setCmd(false)} />
-        <Toaster position="bottom-center" visibleToasts={3} gap={14} />
+        <Toaster position="bottom-left" duration={2500} visibleToasts={3} gap={10} />
       </ModuleProvider>
     </MotionConfig>
   );

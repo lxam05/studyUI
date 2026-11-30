@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { EyeOff, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from "lucide-react";
 import clsx from "clsx";
@@ -25,6 +25,8 @@ interface PomoState {
   done: number; // focus sessions completed today-ish
   mins: Record<Mode, number>; // your chosen length for each mode
   countedTo: number | null; // focus time up to here is already logged as study time
+  docked: boolean; // snapped into the sidebar header, where the Study card is
+  dockHover: boolean; // being dragged over the dock right now
   set: (p: Partial<Omit<PomoState, "set">>) => void;
 }
 
@@ -39,9 +41,11 @@ export const usePomo = create<PomoState>()(
       done: 0,
       mins: MINUTES,
       countedTo: null,
+      docked: false,
+      dockHover: false,
       set: (p) => set(p),
     }),
-    { name: "study-pomodoro" },
+    { name: "study-pomodoro", partialize: (s) => ({ ...s, dockHover: false }) },
   ),
 );
 
@@ -106,20 +110,47 @@ export function creditStudy(now = Date.now()) {
   p.set({ countedTo: to });
 }
 
+/** The sidebar header marks where the timer can snap with this id. */
+export const DOCK_ID = "timer-dock";
+const DOCK_PILL = 36; // px, height of the timer when docked
+const DOCK_SNAP = 20; // px of slack around the dock that still counts as dropping on it
+const dockRect = () => document.getElementById(DOCK_ID)?.getBoundingClientRect() ?? null;
+const overDock = (x: number, y: number) => {
+  const r = dockRect();
+  return !!r && x >= r.left - DOCK_SNAP && x <= r.right + DOCK_SNAP && y >= r.top - DOCK_SNAP && y <= r.bottom + DOCK_SNAP;
+};
+
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
 export function Pomodoro() {
-  const { visible, pos, mode, endsAt, left, done, set } = usePomo();
+  const { visible, pos, mode, endsAt, left, done, docked, set } = usePomo();
+  const sidebarCollapsed = useStudy((s) => s.sidebarCollapsed);
   const mins = usePomo((s) => s.mins) ?? MINUTES;
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{ x: number; y: number; dx: number; dy: number; moved: boolean } | null>(null);
   const [livePos, setLivePos] = useState(pos);
+  const [dock, setDock] = useState<DOMRect | null>(null);
+  const isDocked = docked && !!dock;
+
+  // Find the dock in the sidebar. It's gone while the sidebar is collapsed,
+  // and then the timer floats where it last was.
+  useLayoutEffect(() => {
+    if (!docked) return setDock(null);
+    const measure = () => setDock(dockRect());
+    measure();
+    const raf = requestAnimationFrame(measure); // once the sidebar has laid out
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+    };
+  }, [docked, sidebarCollapsed, visible]);
 
   const running = endsAt !== null;
   const remaining = running ? endsAt - now : left;
@@ -181,8 +212,8 @@ export function Pomodoro() {
   // Keep it on screen if the window shrinks.
   useEffect(() => {
     const onResize = () => {
-      const p = usePomo.getState().pos;
-      if (p) set({ pos: clamp(p, box.current) });
+      const { pos: p, docked: d } = usePomo.getState();
+      if (p && !d) set({ pos: clamp(p, box.current) });
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -230,27 +261,37 @@ export function Pomodoro() {
     if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault(); // no text selection while dragging
     const r = box.current!.getBoundingClientRect();
-    dragRef.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+    dragRef.current = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const d = dragRef.current;
     if (!d) return;
     if (!d.moved) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return; // a click, not a drag
       d.moved = true;
       setDrag(true);
+      setOpen(false);
+      if (usePomo.getState().docked) set({ docked: false }); // pulled out of the dock
     }
     setLivePos(clamp({ x: e.clientX - d.dx, y: e.clientY - d.dy }, box.current));
+    const over = overDock(e.clientX, e.clientY);
+    if (over !== usePomo.getState().dockHover) set({ dockHover: over });
   };
   const onPointerUp = () => {
     const d = dragRef.current;
     dragRef.current = null;
     setDrag(false);
-    if (d?.moved && livePos) set({ pos: livePos });
+    if (d?.moved && usePomo.getState().dockHover) set({ docked: true, dockHover: false });
+    else if (d?.moved && livePos) set({ pos: livePos, dockHover: false });
     else if (d && !d.moved) setOpen((o) => !o);
   };
 
-  const style = livePos ? { left: livePos.x, top: livePos.y } : { left: 264, bottom: 60 };
+  const style = isDocked
+    ? { left: dock.left, top: dock.top + (dock.height - DOCK_PILL) / 2, width: dock.width }
+    : livePos
+      ? { left: livePos.x, top: livePos.y }
+      : { left: 264, bottom: 60 };
 
   return (
     <AnimatePresence>
@@ -265,20 +306,25 @@ export function Pomodoro() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          style={{ ...style, position: "fixed", touchAction: "none", boxShadow: drag ? "var(--shadow-lift)" : "var(--shadow-2)" }}
+          style={{ ...style, position: "fixed", touchAction: "none", boxShadow: drag ? "var(--shadow-lift)" : isDocked ? "var(--shadow-1)" : "var(--shadow-2)" }}
           className={clsx(
-            "z-40 select-none overflow-hidden rounded-[16px] border border-line bg-surface/95 backdrop-blur",
+            "z-40 select-none overflow-hidden border border-line bg-surface/95 backdrop-blur",
+            isDocked ? "rounded-[10px]" : "rounded-[16px]",
             drag ? "cursor-grabbing bg-surface-2" : "cursor-grab",
           )}
           aria-label="Pomodoro timer"
         >
           {/* Pill */}
-          <div className="flex h-11 items-center gap-2.5 pl-3 pr-1.5">
+          {/* Docked, it's a little smaller to fit where the Study card goes. */}
+          <div className={clsx("flex items-center", isDocked ? "h-[34px] gap-2 pl-2.5 pr-1" : "h-11 gap-2.5 pl-3 pr-1.5")}>
             <Ring progress={running || left < total ? progress : 0} running={running} />
-            <span className="num font-mono text-[14px] font-medium tracking-[-0.02em] text-ink">{fmt(remaining)}</span>
-            <span className="text-[12px] text-muted">{LABEL[mode]}</span>
+            <span className={clsx("num font-mono font-medium tracking-[-0.02em] text-ink", isDocked ? "text-[13px]" : "text-[14px]")}>{fmt(remaining)}</span>
+            <span className={clsx("truncate text-muted", isDocked ? "text-[11.5px]" : "text-[12px]")}>{LABEL[mode]}</span>
             <button
-              className="press ml-1 grid size-8 place-items-center rounded-[10px] text-ink-2 hover:bg-sunken hover:text-ink"
+              className={clsx(
+                "press grid shrink-0 place-items-center text-ink-2 hover:bg-sunken hover:text-ink",
+                isDocked ? "ml-auto size-7 rounded-[8px]" : "ml-1 size-8 rounded-[10px]",
+              )}
               onClick={running ? pause : start}
               aria-label={running ? "Pause" : "Start"}
             >

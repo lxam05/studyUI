@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Attempt, ChatMsg, Item, Note, Quiz } from "./types";
+import type { Attempt, Blurt, ChatMsg, Item, Note, Quiz } from "./types";
 
 type Progress = { pages: Record<number, number>; last: number; at?: number };
 type Chat = { sessionId?: string; messages: ChatMsg[] };
@@ -33,6 +33,7 @@ interface StudyState {
   progress: Record<string, Progress>; // key: slug/itemId
   quizzes: Quiz[];
   notes: Note[];
+  blurts?: Blurt[];
   positions: Record<string, { x: number; y: number }>; // key: slug|nodeId, relative to the module's lecture grid
   chats: Record<string, Chat>; // the open chat per module
   chatHistory: Record<string, SavedChat[]>;
@@ -41,6 +42,7 @@ interface StudyState {
   focus: FocusSession[];
   study: StudyLog;
   lastModule?: string; // the module the sidebar keeps open on pages that aren't in one
+  moduleOpen?: Record<string, boolean>; // sidebar modules you've expanded or collapsed by hand
 
   set: (p: Partial<StudyState>) => void;
   tick: (key: string, page: number, secs: number) => void;
@@ -50,6 +52,8 @@ interface StudyState {
   restoreQuiz: (q: Quiz) => void;
   saveAttempt: (quizId: string, a: Attempt, index: number) => void;
   addNote: (n: Note) => void;
+  saveBlurt: (b: Blurt) => void;
+  removeBlurt: (id: string) => void;
   removeNote: (id: string) => void;
   setPosition: (id: string, pos: { x: number; y: number }) => void;
   resetPositions: (ids: string[]) => void;
@@ -113,6 +117,8 @@ export const useStudy = create<StudyState>()(
           }),
         })),
       addNote: (n) => set((s) => ({ notes: [...s.notes.filter((x) => x.id !== n.id), n] })),
+      saveBlurt: (b) => set((s) => ({ blurts: [...(s.blurts ?? []).filter((x) => x.id !== b.id), b].slice(-60) })),
+      removeBlurt: (id) => set((s) => ({ blurts: (s.blurts ?? []).filter((b) => b.id !== id) })),
       removeNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
       setPosition: (id, pos) => set((s) => ({ positions: { ...s.positions, [id]: pos } })),
       resetPositions: (ids) =>
@@ -209,7 +215,7 @@ export const useStudy = create<StudyState>()(
 
 /** What's on screen right now. Not persisted; Claude reads it with every message. */
 interface ViewState {
-  screen: "workspace" | "lecture" | "exam" | "quiz";
+  screen: "workspace" | "lecture" | "exam" | "quiz" | "blurt";
   itemId?: string;
   page?: number;
   mode?: "slides" | "split" | "notes";

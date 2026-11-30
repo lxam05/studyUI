@@ -93,3 +93,29 @@ export interface ChatMsg {
   where?: string;
   error?: string;
 }
+
+export interface BlurtGap {
+  kind: "missing" | "mixed_up" | "vague";
+  yourWords: string;
+  gap: string;
+  fix: string;
+  lectureId: string;
+  page: number;
+}
+
+export interface BlurtFeedback {
+  solid: string[];
+  gaps: BlurtGap[];
+  next: string;
+}
+
+/** Everything you wrote down from memory about a topic, and what Claude found missing. */
+export interface Blurt {
+  id: string;
+  slug: string;
+  topic: string;
+  lectureIds: string[];
+  text: string;
+  createdAt: number;
+  feedback?: BlurtFeedback;
+}

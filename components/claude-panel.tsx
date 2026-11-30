@@ -61,7 +61,9 @@ export function ClaudePanel({ slug }: { slug: string }) {
   const where =
     view.screen === "quiz"
       ? "Quiz"
-      : current
+      : view.screen === "blurt"
+        ? "Blurt"
+        : current
         ? `${itemShort(current)} · ${view.mode === "notes" ? "notes" : `p.${view.page ?? 1}`}`
         : "Workspace";
 
@@ -161,7 +163,7 @@ export function ClaudePanel({ slug }: { slug: string }) {
       }
       const v = useView.getState();
       const it = items.find((i) => i.id === v.itemId);
-      const whereNow = v.screen === "quiz" ? "Quiz" : it ? `${itemShort(it)}${v.mode === "notes" ? " · notes" : ` · p.${v.page ?? 1}`}` : "Workspace";
+      const whereNow = v.screen === "quiz" ? "Quiz" : v.screen === "blurt" ? "Blurt" : it ? `${itemShort(it)}${v.mode === "notes" ? " · notes" : ` · p.${v.page ?? 1}`}` : "Workspace";
       pushMsg(slug, { id: crypto.randomUUID(), role: "user", text, quote, quoteFrom, where: whereNow });
       const aid = crypto.randomUUID();
       pushMsg(slug, { id: aid, role: "assistant", text: "", actions: [] });
@@ -507,10 +509,10 @@ export function ClaudePanel({ slug }: { slug: string }) {
 }
 
 function StatusPill({ status }: { status: string }) {
+  // Connected is the normal state, so there's nothing to say.
+  if (status === "connected") return null;
   const s =
-    status === "connected"
-      ? { c: "var(--good)", t: "Your subscription" }
-      : status === "checking"
+    status === "checking"
         ? { c: "var(--faint)", t: "Checking" }
         : { c: "var(--bad)", t: "Not connected" };
   return (
