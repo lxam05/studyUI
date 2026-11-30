@@ -24,6 +24,7 @@ interface PomoState {
   left: number; // ms remaining while paused
   done: number; // focus sessions completed today-ish
   mins: Record<Mode, number>; // your chosen length for each mode
+  countedTo: number | null; // focus time up to here is already logged as study time
   set: (p: Partial<Omit<PomoState, "set">>) => void;
 }
 
@@ -37,6 +38,7 @@ export const usePomo = create<PomoState>()(
       left: MINUTES.focus * 60_000,
       done: 0,
       mins: MINUTES,
+      countedTo: null,
       set: (p) => set(p),
     }),
     { name: "study-pomodoro" },
@@ -90,6 +92,20 @@ export function chime(delay = 0) {
   }
 }
 
+/** Log the focus time the running timer has covered since it was last counted.
+ *  Time studied is time on the focus timer, wherever you are, credited to the
+ *  module you last had open. Breaks and a paused timer don't count. */
+export function creditStudy(now = Date.now()) {
+  const p = usePomo.getState();
+  if (p.mode !== "focus" || p.endsAt === null) return;
+  const to = Math.min(now, p.endsAt);
+  if (p.countedTo === null || p.countedTo === undefined) return p.set({ countedTo: to });
+  if (to <= p.countedTo) return;
+  const st = useStudy.getState();
+  st.addStudy(st.lastModule ?? "infosec", p.countedTo, to);
+  p.set({ countedTo: to });
+}
+
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -119,6 +135,20 @@ export function Pomodoro() {
     return () => clearInterval(t);
   }, [running]);
 
+  // Log study time as it goes, so a closed tab or a crash loses at most half a minute.
+  useEffect(() => {
+    if (!running || mode !== "focus") return;
+    const t = setInterval(() => creditStudy(), 30_000);
+    const onHide = () => document.visibilityState === "hidden" && creditStudy();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }, [running, mode]);
+
   // The chime is scheduled ahead on the audio clock; pausing or resetting cancels it.
   useEffect(() => {
     if (endsAt === null) return;
@@ -128,6 +158,7 @@ export function Pomodoro() {
   useEffect(() => {
     if (!running || remaining > 0) return;
     const wasFocus = mode === "focus";
+    creditStudy(endsAt ?? Date.now());
     const nextDone = wasFocus ? done + 1 : done;
     const next: Mode = wasFocus ? (nextDone % 4 === 0 ? "long" : "short") : "focus";
     if (wasFocus) useStudy.getState().addFocus({ at: endsAt ?? Date.now(), mins: mins.focus });
@@ -159,12 +190,22 @@ export function Pomodoro() {
 
   const start = () => {
     audio(); // unlock sound on a user gesture so the chime can play later
-    set({ endsAt: Date.now() + left });
+    const t = Date.now();
+    set({ endsAt: t + left, countedTo: t });
     setNow(Date.now());
   };
-  const pause = () => set({ endsAt: null, left: Math.max(0, (endsAt ?? 0) - Date.now()) });
-  const reset = () => set({ endsAt: null, left: mins[mode] * 60_000 });
-  const pick = (m: Mode) => set({ mode: m, endsAt: null, left: mins[m] * 60_000 });
+  const pause = () => {
+    creditStudy();
+    set({ endsAt: null, left: Math.max(0, (endsAt ?? 0) - Date.now()) });
+  };
+  const reset = () => {
+    creditStudy();
+    set({ endsAt: null, left: mins[mode] * 60_000 });
+  };
+  const pick = (m: Mode) => {
+    creditStudy();
+    set({ mode: m, endsAt: null, left: mins[m] * 60_000 });
+  };
 
   // ±5 minutes on the current mode. A running or paused timer keeps its progress
   // and just gains or loses the time; it never drops below one minute left.
@@ -175,6 +216,7 @@ export function Pomodoro() {
     if (dir === 1 ? !canUp : !canDown) return;
     const delta = dir * STEP * 60_000;
     const nextMins = { ...mins, [mode]: cur + dir * STEP };
+    creditStudy();
     if (running) set({ mins: nextMins, endsAt: endsAt! + delta });
     else set({ mins: nextMins, left: left + delta });
   };

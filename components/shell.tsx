@@ -8,7 +8,7 @@ import { Sidebar } from "./sidebar";
 import { ClaudePanel } from "./claude-panel";
 import { CommandMenu } from "./command-menu";
 import { ClaudeMark } from "./icons";
-import { Pomodoro } from "./pomodoro";
+import { Pomodoro, creditStudy } from "./pomodoro";
 import { Workspace } from "./workspace";
 import { useStudy } from "@/lib/store";
 
@@ -24,7 +24,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => setHydrated(true), []);
   useEffect(() => {
-    if (param) useStudy.getState().set({ lastModule: String(param) });
+    if (!param || useStudy.getState().lastModule === String(param)) return;
+    creditStudy(); // timer time so far belongs to the module you're leaving
+    useStudy.getState().set({ lastModule: String(param) });
   }, [param]);
   useEffect(() => {
     if (theme === "system") document.documentElement.removeAttribute("data-theme");

@@ -1,5 +1,5 @@
 import { SEEN_SECS } from "./content";
-import { dayKey, type DayLog, type FocusSession } from "./store";
+import { dayKey, type DayLog, type FocusSession, type StudyLog } from "./store";
 import type { ModuleData, Note, Quiz, Verdict } from "./types";
 
 export type Preset = "7d" | "28d" | "90d" | "all";
@@ -67,12 +67,13 @@ export interface Stats {
   best: { key: string; secs: number } | null;
 }
 
-/** An active day has at least a minute of reading. */
+/** An active day has at least a minute on the focus timer. */
 const ACTIVE_SECS = 60;
 
-export function earliestDay(log: DayLog, quizzes: Quiz[], focus: FocusSession[]) {
+export function earliestDay(log: DayLog, study: StudyLog, quizzes: Quiz[], focus: FocusSession[]) {
   let e = dayKey();
   for (const k of Object.keys(log)) if (k < e) e = k;
+  for (const k of Object.keys(study)) if (k < e) e = k;
   for (const q of quizzes) for (const a of q.attempts) if (a && dayKey(a.at) < e) e = dayKey(a.at);
   for (const f of focus) if (dayKey(f.at) < e) e = dayKey(f.at);
   return e;
@@ -80,17 +81,26 @@ export function earliestDay(log: DayLog, quizzes: Quiz[], focus: FocusSession[])
 
 export function computeStats(
   range: { from: string; to: string },
-  data: { log: DayLog; quizzes: Quiz[]; focus: FocusSession[]; notes: Note[]; mods: ModuleData[] },
+  data: { log: DayLog; study: StudyLog; quizzes: Quiz[]; focus: FocusSession[]; notes: Note[]; mods: ModuleData[] },
 ): Stats {
   const { from, to } = range;
-  const { log, quizzes, focus, notes, mods } = data;
+  const { log, study, quizzes, focus, notes, mods } = data;
   const days = daysBetween(from, to) + 1;
   const prevTo = addDays(from, -1);
   const prevFrom = addDays(from, -days);
   const inRange = (k: string, a = from, b = to) => k >= a && k <= b;
 
   const dayList = Array.from({ length: days }, (_, i) => addDays(from, i));
-  const daySecs = (k: string) => Object.values(log[k] ?? {}).reduce((s, pages) => s + Object.values(pages).reduce((a, b) => a + b, 0), 0);
+  // Time studied is focus-timer time (study); pages read still come from the slide log.
+  const daySecs = (k: string) => Object.values(study[k] ?? {}).reduce((a, b) => a + b, 0);
+  const secsIn = (a: string, b: string) => {
+    const bySlug: Record<string, number> = {};
+    for (const [k, mods] of Object.entries(study)) {
+      if (!inRange(k, a, b)) continue;
+      for (const [slug, secs] of Object.entries(mods)) bySlug[slug] = (bySlug[slug] ?? 0) + secs;
+    }
+    return bySlug;
+  };
 
   // Seconds per page across a span, so a page read over two days still counts once.
   const pagesIn = (a: string, b: string) => {
@@ -109,8 +119,8 @@ export function computeStats(
   const cur = pagesIn(from, to);
   const prev = pagesIn(prevFrom, prevTo);
 
-  const sumSecs = (acc: Record<string, Record<number, number>>) =>
-    Object.values(acc).reduce((s, p) => s + Object.values(p).reduce((a, b) => a + b, 0), 0);
+  const sumSecs = (bySlug: Record<string, number>) => Object.values(bySlug).reduce((a, b) => a + b, 0);
+  const curSecs = secsIn(from, to);
   const sumPages = (acc: Record<string, Record<number, number>>) => Object.values(acc).reduce((s, p) => s + seenCount(p), 0);
 
   // Long spans read better as weeks than as hundreds of hairline bars.
@@ -128,11 +138,9 @@ export function computeStats(
     }
   }
   function addDay(b: Bucket, k: string) {
-    for (const [key, pages] of Object.entries(log[k] ?? {})) {
-      const slug = key.split("/")[0];
-      const s = Object.values(pages).reduce((a, c) => a + c, 0);
+    for (const pages of Object.values(log[k] ?? {})) b.pages += seenCount(pages);
+    for (const [slug, s] of Object.entries(study[k] ?? {})) {
       b.secs += s;
-      b.pages += seenCount(pages);
       b.byModule[slug] = (b.byModule[slug] ?? 0) + s;
     }
   }
@@ -161,11 +169,10 @@ export function computeStats(
     const [slug, id] = key.split("/");
     const secs = Object.values(pages).reduce((a, b) => a + b, 0);
     const seen = seenCount(pages);
-    const m = (modSecs[slug] ??= { secs: 0, pages: 0 });
-    m.secs += secs;
-    m.pages += seen;
+    (modSecs[slug] ??= { secs: 0, pages: 0 }).pages += seen;
     if (secs > 0) byItem.push({ slug, id, secs, pages: seen });
   }
+  for (const [slug, secs] of Object.entries(curSecs)) (modSecs[slug] ??= { secs: 0, pages: 0 }).secs += secs;
   byItem.sort((a, b) => b.secs - a.secs);
   const byModule = mods
     .map((m) => ({ slug: m.slug, title: m.title, code: m.code, secs: modSecs[m.slug]?.secs ?? 0, pages: modSecs[m.slug]?.pages ?? 0 }))
@@ -199,8 +206,8 @@ export function computeStats(
 
   return {
     from, to, days, prevFrom, prevTo, weekly, buckets,
-    secs: sumSecs(cur),
-    prevSecs: sumSecs(prev),
+    secs: sumSecs(curSecs),
+    prevSecs: sumSecs(secsIn(prevFrom, prevTo)),
     activeDays, prevActiveDays, dayActive, streak, longestStreak,
     pages: sumPages(cur),
     prevPages: sumPages(prev),

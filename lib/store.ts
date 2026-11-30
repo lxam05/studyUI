@@ -18,6 +18,8 @@ export const dayKey = (t: number | Date = Date.now()) => {
 export type DayLog = Record<string, Record<string, Record<number, number>>>;
 /** A finished pomodoro focus session. */
 export type FocusSession = { at: number; mins: number };
+/** Seconds the focus timer ran, per module, per day: study[day][slug]. This is "time studied". */
+export type StudyLog = Record<string, Record<string, number>>;
 
 /** Keep the chat you're leaving, newest first, unless it's empty. */
 const archive = (history: SavedChat[] = [], chat?: Chat): SavedChat[] =>
@@ -37,6 +39,7 @@ interface StudyState {
   uploads: Record<string, Item[]>;
   log: DayLog;
   focus: FocusSession[];
+  study: StudyLog;
   lastModule?: string; // the module the sidebar keeps open on pages that aren't in one
 
   set: (p: Partial<StudyState>) => void;
@@ -58,6 +61,8 @@ interface StudyState {
   deleteChat: (slug: string, id: string) => void;
   addUpload: (slug: string, item: Item) => void;
   addFocus: (f: FocusSession) => void;
+  /** Credit focus-timer time between two timestamps to a module, split at midnight. */
+  addStudy: (slug: string, from: number, to: number) => void;
 }
 
 export const useStudy = create<StudyState>()(
@@ -76,6 +81,7 @@ export const useStudy = create<StudyState>()(
       uploads: {},
       log: {},
       focus: [],
+      study: {},
 
       set: (p) => set(p),
       tick: (key, page, secs) =>
@@ -145,13 +151,32 @@ export const useStudy = create<StudyState>()(
         set((s) => ({ chatHistory: { ...s.chatHistory, [slug]: (s.chatHistory[slug] ?? []).filter((c) => c.id !== id) } })),
       addUpload: (slug, item) => set((s) => ({ uploads: { ...s.uploads, [slug]: [...(s.uploads[slug] ?? []), item] } })),
       addFocus: (f) => set((s) => ({ focus: [...(s.focus ?? []), f] })),
+      addStudy: (slug, from, to) =>
+        set((s) => {
+          if (to <= from) return {};
+          const study = { ...(s.study ?? {}) };
+          let t = from;
+          while (t < to) {
+            const midnight = new Date(t);
+            midnight.setHours(24, 0, 0, 0);
+            const end = Math.min(to, midnight.getTime());
+            const d = dayKey(t);
+            const day = { ...(study[d] ?? {}) };
+            day[slug] = (day[slug] ?? 0) + (end - t) / 1000;
+            study[d] = day;
+            t = end;
+          }
+          return { study };
+        }),
     }),
     {
       name: "study-v1",
-      version: 3,
+      version: 4,
       // v2: every module shares one workspace, so card positions are keyed by module.
       // v3: study time is logged per day. Time from before then has no dates, so it
       //     lands on the day each lecture was last opened.
+      // v4: time studied comes from the focus timer, not time on slides. Days logged
+      //     before then keep their slide time so the history isn't wiped.
       migrate: (old, version) => {
         const st = old as Partial<StudyState>;
         if (version < 2 && st.positions)
@@ -165,6 +190,16 @@ export const useStudy = create<StudyState>()(
           }
           st.log = log;
           st.focus = [];
+        }
+        if (version < 4) {
+          const study: StudyLog = {};
+          for (const [d, items] of Object.entries(st.log ?? {}))
+            for (const [key, pages] of Object.entries(items)) {
+              const slug = key.split("/")[0];
+              const secs = Object.values(pages).reduce((a, b) => a + b, 0);
+              if (secs > 0) (study[d] ??= {})[slug] = (study[d][slug] ?? 0) + secs;
+            }
+          st.study = study;
         }
         return st as StudyState;
       },

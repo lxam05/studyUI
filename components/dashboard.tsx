@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { useModules } from "./module-context";
 import { fmtSecs } from "./sparkbars";
 import { itemHref, itemShort } from "@/lib/content";
-import { dayKey, useStudy, type DayLog, type FocusSession } from "@/lib/store";
+import { dayKey, useStudy, type DayLog, type FocusSession, type StudyLog } from "@/lib/store";
 import { computeStats, durationParts, earliestDay, fmtDay, parseDay, resolveRange, type Preset, type Range, type Stats } from "@/lib/stats";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -20,18 +20,20 @@ const PRESETS: { id: Preset; label: string; long: string }[] = [
 
 const NO_LOG: DayLog = {};
 const NO_FOCUS: FocusSession[] = [];
+const NO_STUDY: StudyLog = {};
 
 export function Dashboard() {
   const mods = useModules();
   const log = useStudy((s) => s.log ?? NO_LOG);
+  const study = useStudy((s) => s.study ?? NO_STUDY);
   const quizzes = useStudy((s) => s.quizzes);
   const focus = useStudy((s) => s.focus ?? NO_FOCUS);
   const notes = useStudy((s) => s.notes);
   const [range, setRange] = useState<Range>({ preset: "28d" });
 
-  const earliest = useMemo(() => earliestDay(log, quizzes, focus), [log, quizzes, focus]);
+  const earliest = useMemo(() => earliestDay(log, study, quizzes, focus), [log, study, quizzes, focus]);
   const span = useMemo(() => resolveRange(range, earliest), [range, earliest]);
-  const s = useMemo(() => computeStats(span, { log, quizzes, focus, notes, mods }), [span, log, quizzes, focus, notes, mods]);
+  const s = useMemo(() => computeStats(span, { log, study, quizzes, focus, notes, mods }), [span, log, study, quizzes, focus, notes, mods]);
 
   const preset = "preset" in range ? range.preset : null;
   const vs = preset === "all" ? null : `vs previous ${s.days} day${s.days === 1 ? "" : "s"}`;
@@ -139,7 +141,7 @@ export function Dashboard() {
               <QuizChart s={s} />
             </Card>
             <Card i={7} className="lg:col-span-2">
-              <CardHead label="Most studied" right={<span>pages · time</span>} />
+              <CardHead label="Most studied" right={<span>pages · on slides</span>} />
               <TopItems s={s} />
             </Card>
           </div>
