@@ -162,6 +162,15 @@ function buildTools(ctx, emit) {
   });
 }
 
+// Only the study tools. Without this, Claude also loads every claude.ai connector
+// on the account (Apollo, Gmail, Drive...): hundreds of tool descriptions sent
+// with each message, re-cached whenever a connector reconnects. One short chat
+// used up 40% of the 5-hour plan limit that way.
+const NO_ACCOUNT_TOOLS = {
+  strictMcpConfig: true,
+  env: { ...process.env, ENABLE_CLAUDEAI_MCP_SERVERS: "false" },
+};
+
 const TOOL_NAMES = ["open_page", "read_pages", "search_module", "create_quiz", "create_note"].map((n) => `mcp__study__${n}`);
 
 function viewBlock(ctx) {
@@ -196,6 +205,7 @@ async function chat(req, res, body) {
         systemPrompt: SYSTEM + rules(),
         settingSources: [],
         tools: [],
+        ...NO_ACCOUNT_TOOLS,
         mcpServers: { study: buildTools(body.context, emit) },
         allowedTools: TOOL_NAMES,
         permissionMode: "dontAsk",
@@ -245,7 +255,7 @@ Confidence: ${body.confidence ?? "not given"}`;
     for await (const m of query({
       prompt,
       options: {
-        model: MODEL, cwd: CWD, settingSources: [], tools: [], maxTurns: 3, persistSession: false,
+        model: MODEL, cwd: CWD, settingSources: [], tools: [], ...NO_ACCOUNT_TOOLS, maxTurns: 3, persistSession: false,
         systemPrompt: "You grade university Information Security answers fairly and briefly, judging against the lecture slides." + rules(),
         outputFormat: { type: "json_schema", schema: GRADE_SCHEMA },
       },
