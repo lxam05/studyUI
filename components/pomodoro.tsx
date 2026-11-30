@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useStudy } from "@/lib/store";
 
 type Mode = "focus" | "short" | "long";
 const MINUTES: Record<Mode, number> = { focus: 25, short: 5, long: 15 };
@@ -129,11 +130,12 @@ export function Pomodoro() {
     const wasFocus = mode === "focus";
     const nextDone = wasFocus ? done + 1 : done;
     const next: Mode = wasFocus ? (nextDone % 4 === 0 ? "long" : "short") : "focus";
+    if (wasFocus) useStudy.getState().addFocus({ at: endsAt ?? Date.now(), mins: mins.focus });
     set({ endsAt: null, mode: next, left: mins[next] * 60_000, done: nextDone });
     toast(wasFocus ? "Focus session done" : "Break's over", {
       description: wasFocus ? `Take ${mins[next]} minutes.` : "Back to it.",
     });
-  }, [running, remaining, mode, done, set, mins]);
+  }, [running, remaining, mode, done, set, mins, endsAt]);
 
   // Countdown in the tab title while running.
   useEffect(() => {

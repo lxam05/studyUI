@@ -9,6 +9,16 @@ type Chat = { sessionId?: string; messages: ChatMsg[] };
 export type SavedChat = Chat & { id: string; at: number };
 const HISTORY_LIMIT = 40;
 
+/** Local calendar day, e.g. "2026-11-30". Study time is logged per day for the dashboard. */
+export const dayKey = (t: number | Date = Date.now()) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** Seconds on each page, per item, per day: log[day][slug/itemId][page]. */
+export type DayLog = Record<string, Record<string, Record<number, number>>>;
+/** A finished pomodoro focus session. */
+export type FocusSession = { at: number; mins: number };
+
 /** Keep the chat you're leaving, newest first, unless it's empty. */
 const archive = (history: SavedChat[] = [], chat?: Chat): SavedChat[] =>
   chat?.messages.length ? [{ ...chat, id: crypto.randomUUID(), at: Date.now() }, ...history].slice(0, HISTORY_LIMIT) : history;
@@ -25,6 +35,9 @@ interface StudyState {
   chats: Record<string, Chat>; // the open chat per module
   chatHistory: Record<string, SavedChat[]>;
   uploads: Record<string, Item[]>;
+  log: DayLog;
+  focus: FocusSession[];
+  lastModule?: string; // the module the sidebar keeps open on pages that aren't in one
 
   set: (p: Partial<StudyState>) => void;
   tick: (key: string, page: number, secs: number) => void;
@@ -44,6 +57,7 @@ interface StudyState {
   openChat: (slug: string, id: string) => void;
   deleteChat: (slug: string, id: string) => void;
   addUpload: (slug: string, item: Item) => void;
+  addFocus: (f: FocusSession) => void;
 }
 
 export const useStudy = create<StudyState>()(
@@ -60,12 +74,18 @@ export const useStudy = create<StudyState>()(
       chats: {},
       chatHistory: {},
       uploads: {},
+      log: {},
+      focus: [],
 
       set: (p) => set(p),
       tick: (key, page, secs) =>
         set((s) => {
           const cur = s.progress[key] ?? { pages: {}, last: page };
+          const d = dayKey();
+          const day = s.log[d] ?? {};
+          const pages = day[key] ?? {};
           return {
+            log: { ...s.log, [d]: { ...day, [key]: { ...pages, [page]: (pages[page] ?? 0) + secs } } },
             progress: {
               ...s.progress,
               [key]: { last: page, at: Date.now(), pages: { ...cur.pages, [page]: (cur.pages[page] ?? 0) + secs } },
@@ -124,15 +144,28 @@ export const useStudy = create<StudyState>()(
       deleteChat: (slug, id) =>
         set((s) => ({ chatHistory: { ...s.chatHistory, [slug]: (s.chatHistory[slug] ?? []).filter((c) => c.id !== id) } })),
       addUpload: (slug, item) => set((s) => ({ uploads: { ...s.uploads, [slug]: [...(s.uploads[slug] ?? []), item] } })),
+      addFocus: (f) => set((s) => ({ focus: [...(s.focus ?? []), f] })),
     }),
     {
       name: "study-v1",
-      version: 2,
+      version: 3,
       // v2: every module shares one workspace, so card positions are keyed by module.
+      // v3: study time is logged per day. Time from before then has no dates, so it
+      //     lands on the day each lecture was last opened.
       migrate: (old, version) => {
         const st = old as Partial<StudyState>;
         if (version < 2 && st.positions)
           st.positions = Object.fromEntries(Object.entries(st.positions).map(([k, v]) => [`infosec|${k}`, v]));
+        if (version < 3) {
+          const log: DayLog = {};
+          for (const [key, p] of Object.entries(st.progress ?? {})) {
+            if (!p.at || !Object.keys(p.pages).length) continue;
+            const d = dayKey(p.at);
+            (log[d] ??= {})[key] = { ...p.pages };
+          }
+          st.log = log;
+          st.focus = [];
+        }
         return st as StudyState;
       },
     },

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useRef } from "react";
-import { ChevronRight, LayoutGrid, ListChecks, Moon, PanelLeft, Search, Sun, Upload, Monitor } from "lucide-react";
+import { ChevronRight, LayoutDashboard, LayoutGrid, ListChecks, Moon, PanelLeft, Search, Sun, Upload, Monitor } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
@@ -77,6 +77,9 @@ export function Sidebar({ slug }: { slug: string }) {
         <button className="icon-btn press" onClick={() => useStudy.getState().set({ sidebarCollapsed: false })} aria-label="Expand sidebar">
           <PanelLeft size={16} />
         </button>
+        <Link href="/m/dashboard" className={clsx("icon-btn press", path === "/m/dashboard" && "bg-sunken text-ink")} aria-label="Dashboard">
+          <LayoutDashboard size={16} />
+        </Link>
         <Link href={`/m/${slug}`} className={clsx("icon-btn press", path === `/m/${slug}` && "bg-sunken text-ink")} aria-label="Workspace">
           <LayoutGrid size={16} />
         </Link>
@@ -115,6 +118,11 @@ export function Sidebar({ slug }: { slug: string }) {
       </div>
 
       <nav className="scroll-thin flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4 pt-2">
+        <div className="pb-3">
+          <NavLink href="/m/dashboard" active={path === "/m/dashboard"} icon={<LayoutDashboard size={14} />}>
+            <span className="min-w-0 flex-1 truncate">Dashboard</span>
+          </NavLink>
+        </div>
         <div className="label flex items-center justify-between px-2 pb-1.5">
           Modules <span className="num">{mods.length}</span>
         </div>

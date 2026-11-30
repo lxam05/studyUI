@@ -13,7 +13,9 @@ import { Workspace } from "./workspace";
 import { useStudy } from "@/lib/store";
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const slug = String(useParams().slug ?? "infosec");
+  const param = useParams().slug;
+  const lastModule = useStudy((s) => s.lastModule);
+  const slug = param ? String(param) : (lastModule ?? "infosec");
   const onWorkspace = usePathname() === `/m/${slug}`;
   const theme = useStudy((s) => s.theme);
   const claudeOpen = useStudy((s) => s.claudeOpen);
@@ -21,6 +23,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => setHydrated(true), []);
+  useEffect(() => {
+    if (param) useStudy.getState().set({ lastModule: String(param) });
+  }, [param]);
   useEffect(() => {
     if (theme === "system") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", theme);
