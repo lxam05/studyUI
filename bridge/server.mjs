@@ -35,13 +35,28 @@ function rules() {
   }
 }
 
+// Slide text is read from this repo's public/ folder first. Fetching it from the
+// site fails on deployments behind Vercel login: the bridge has no cookie, so it
+// gets redirected to an HTML login page instead of the JSON.
+const PUBLIC_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "public");
 const pageCache = new Map();
 async function lecturePages(origin, slug, id) {
-  const key = `${origin}|${slug}|${id}`;
+  if (!/^[\w-]+$/.test(slug) || !/^[\w-]+$/.test(id)) throw new Error(`Bad lecture id ${slug}/${id}`);
+  const key = `${slug}|${id}`;
   if (!pageCache.has(key)) {
-    const r = await fetch(`${origin}/modules/${slug}/pages/${id}.json`);
-    if (!r.ok) throw new Error(`No slide text for ${id}`);
-    pageCache.set(key, await r.json());
+    const file = path.join(PUBLIC_DIR, "modules", slug, "pages", `${id}.json`);
+    let pages;
+    if (fs.existsSync(file)) {
+      pages = JSON.parse(fs.readFileSync(file, "utf8"));
+    } else {
+      const r = await fetch(`${origin}/modules/${slug}/pages/${id}.json`, { redirect: "manual" });
+      const type = r.headers.get("content-type") ?? "";
+      if (!r.ok || !type.includes("json")) {
+        throw new Error(`No slide text for ${id}: ${origin} answered ${r.status} ${type || "(no type)"}${r.status >= 300 && r.status < 400 ? " (redirect, probably a login page)" : ""}`);
+      }
+      pages = await r.json();
+    }
+    pageCache.set(key, pages);
   }
   return pageCache.get(key);
 }
