@@ -431,38 +431,30 @@ export function ClaudePanel({ slug }: { slug: string }) {
                 </div>
               )}
               <div data-composer className="rounded-[14px] border border-line bg-surface-2 shadow-[var(--shadow-1)] transition-colors focus-within:border-line-2">
-                <div className="flex items-center gap-1.5 px-3 pt-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-1.5 py-[3px] font-mono text-[10.5px] tracking-[0.02em] text-muted">
+                {/* The highlighted reference sits on the same line as where you are, so
+                    highlighting never changes the composer's height. */}
+                <div className="flex min-w-0 items-center gap-1.5 px-3 pt-2.5">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-1.5 py-[3px] font-mono text-[10.5px] tracking-[0.02em] text-muted">
                     <span className="size-1.5 rounded-full bg-accent" />
                     {where}
                   </span>
-                </div>
-                <AnimatePresence initial={false}>
                   {composer.quote && (
-                    <motion.div
-                      key={composer.quote}
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto", transition: { duration: 0.2, ease: EASE_OUT } }}
-                      exit={{ opacity: 0, height: 0, transition: { duration: 0.12 } }}
-                      className="overflow-hidden px-3 pt-2"
+                    <span
+                      className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-line bg-surface py-[2px] pl-1.5 pr-0.5 text-[11.5px] text-ink-2"
+                      title={`Referencing ${composer.quoteFrom || "the screen"}:\n${composer.quote}`}
                     >
-                      <div className="flex items-start gap-2 rounded-[10px] border border-line bg-surface px-2.5 py-2">
-                        <Quote size={12} className="mt-[3px] shrink-0 text-muted" />
-                        <div className="min-w-0 flex-1">
-                          <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-faint">Referencing {composer.quoteFrom}</div>
-                          <div className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-ink-2">{composer.quote}</div>
-                        </div>
-                        <button
-                          className="shrink-0 rounded p-0.5 text-muted hover:bg-sunken hover:text-ink"
-                          onClick={() => composer.set({ quote: undefined, quoteFrom: undefined })}
-                          aria-label="Remove reference"
-                        >
-                          <X size={12} />
-                        </button>
-                      </div>
-                    </motion.div>
+                      <Quote size={11} className="shrink-0 text-muted" />
+                      <span className="min-w-0 flex-1 truncate">{composer.quote}</span>
+                      <button
+                        className="shrink-0 rounded p-0.5 text-muted hover:bg-sunken hover:text-ink"
+                        onClick={() => composer.set({ quote: undefined, quoteFrom: undefined })}
+                        aria-label="Remove reference"
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
                   )}
-                </AnimatePresence>
+                </div>
                 <textarea
                   ref={inputRef}
                   value={composer.draft}

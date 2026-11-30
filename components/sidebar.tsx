@@ -193,7 +193,7 @@ export function Sidebar({ slug }: { slug: string }) {
                 >
                   <ChevronRight size={13} className={clsx("transition-transform duration-200", open && "rotate-90")} />
                 </button>
-                <Link href={`/m/${m.slug}`} onClick={() => toggleModule(m.slug, true)} className="flex h-full min-w-0 flex-1 items-center gap-2.5 pr-2">
+                <Link href={`/m/${m.slug}`} onClick={() => toggleModule(m.slug, !open)} className="flex h-full min-w-0 flex-1 items-center gap-2.5 pr-2">
                   <span className="min-w-0 flex-1">
                     <span className={clsx("block truncate leading-tight", current && "font-medium")}>{m.title}</span>
                     <span className="block font-mono text-[9.5px] tracking-[0.04em] text-faint">{m.code}</span>
