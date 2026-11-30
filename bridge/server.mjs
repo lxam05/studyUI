@@ -14,7 +14,7 @@ import { query, tool, createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk"
 import { z } from "zod";
 
 const PORT = Number(process.env.STUDY_BRIDGE_PORT ?? 4517);
-const MODEL = process.env.STUDY_MODEL || undefined; // default: your Claude Code default
+const MODEL = process.env.STUDY_MODEL || "sonnet"; // set STUDY_MODEL=opus (or another) to override
 const ORIGINS = (process.env.STUDY_ORIGINS ??
   "http://localhost:3000,http://127.0.0.1:3000,https://study-ui-alpha.vercel.app,https://study-ui-liam-7561.vercel.app")
   .split(",").map((s) => s.trim()).filter(Boolean);

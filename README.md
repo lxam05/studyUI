@@ -22,7 +22,7 @@ npm run claude:install
 
 The site (local or on Vercel) talks to it at `http://127.0.0.1:4517`. If Claude Code isn't signed in, run `claude` then `/login`. Use Chrome; it may ask to allow the site to reach your local network.
 
-Options: `STUDY_MODEL=sonnet npm run claude` to pick a model; `STUDY_ORIGINS=https://your.domain npm run claude` to allow another site URL.
+Options: Claude runs on Sonnet by default; `STUDY_MODEL=opus npm run claude` picks another model; `STUDY_ORIGINS=https://your.domain npm run claude` to allow another site URL.
 
 ## Content
 
