@@ -47,8 +47,13 @@ export function Sidebar({ slug }: { slug: string }) {
   };
 
   const moduleOpen = useStudy((s) => s.moduleOpen) ?? {};
+  // One module open at a time: opening one folds the rest.
   const toggleModule = (m: string, open: boolean) =>
-    useStudy.getState().set({ moduleOpen: { ...(useStudy.getState().moduleOpen ?? {}), [m]: open } });
+    useStudy.getState().set({
+      moduleOpen: open
+        ? Object.fromEntries(mods.map((x) => [x.slug, x.slug === m]))
+        : { ...(useStudy.getState().moduleOpen ?? {}), [m]: false },
+    });
 
   // Everything listed under a module, so the same list works for any module, open or not.
   const moduleLinks = (m: ModuleData) => {
