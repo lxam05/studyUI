@@ -54,13 +54,32 @@ export function Reader({ slug, item }: { slug: string; item: Item }) {
   }, [item, page, mode, setView]);
   useEffect(() => () => setView({ screen: "workspace", itemId: undefined, page: undefined, selection: undefined }), [setView]);
 
-  // Time on page: count while the tab is visible and slides are showing; flush every 5s.
+  // In notes-only mode there's no PDF page on screen, so time goes to the slide the
+  // notes are talking about: the last "p.N" link to this lecture above the middle of
+  // the view, or the first one below it when none has been passed yet.
+  const notesRef = useRef<HTMLDivElement>(null);
+  const notesPage = useCallback(() => {
+    const box = notesRef.current;
+    if (!box) return page;
+    const links = [...box.querySelectorAll<HTMLElement>("a[data-page]")];
+    if (!links.length) return page;
+    const mid = box.getBoundingClientRect().top + box.clientHeight * 0.4;
+    let at = links[0];
+    for (const l of links) {
+      if (l.getBoundingClientRect().top > mid) break;
+      at = l;
+    }
+    return Number(at.dataset.page) || page;
+  }, [page]);
+
+  // Time on page: count while the tab is visible, in the slides or the notes; flush every 5s.
   const pending = useRef<Record<number, number>>({});
   useEffect(() => {
-    if (mode === "notes" || !hasPdf) return;
+    if (!hasPdf) return;
     const t = setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      pending.current[page] = (pending.current[page] ?? 0) + 1;
+      const p = mode === "notes" ? notesPage() : page;
+      pending.current[p] = (pending.current[p] ?? 0) + 1;
     }, 1000);
     const f = setInterval(() => {
       for (const [p, s] of Object.entries(pending.current)) tick(key, Number(p), s);
@@ -72,7 +91,7 @@ export function Reader({ slug, item }: { slug: string; item: Item }) {
       for (const [p, s] of Object.entries(pending.current)) tick(key, Number(p), s);
       pending.current = {};
     };
-  }, [page, mode, hasPdf, key, tick]);
+  }, [page, mode, hasPdf, key, tick, notesPage]);
 
   const goTo = useCallback(
     (p: number, smooth = true) => {
@@ -262,7 +281,7 @@ export function Reader({ slug, item }: { slug: string; item: Item }) {
         )}
 
         {mode !== "slides" && (
-          <div data-quote-source={`${itemShort(item)} notes`} className="scroll-thin min-w-0 flex-1 overflow-y-auto">
+          <div ref={notesRef} data-quote-source={`${itemShort(item)} notes`} className="scroll-thin min-w-0 flex-1 overflow-y-auto">
             <div className={clsx("mx-auto px-8 pb-32 pt-10", mode === "split" ? "max-w-[640px]" : "max-w-[720px]")}>
               {!notes && <div className="skeleton h-8 w-2/3 rounded-md" />}
               <Markdown source={notes} slug={slug} items={items} current={item} className="prose-notes" onLink={onLink} />

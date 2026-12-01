@@ -45,6 +45,7 @@ function MarkdownImpl({ source, slug, items, current, className, obsidian = true
                 <a
                   href="#"
                   className={isPage ? "page-link" : undefined}
+                  data-page={isPage && !x ? page : undefined}
                   onClick={(e) => {
                     e.preventDefault();
                     onLink?.({ itemId, page: Number(page), external: !!x });
