@@ -10,6 +10,7 @@ import { CommandMenu } from "./command-menu";
 import { ClaudeMark } from "./icons";
 import { Pomodoro, creditStudy } from "./pomodoro";
 import { Workspace } from "./workspace";
+import { TodoCard, useTodo } from "./todo";
 import { useStudy } from "@/lib/store";
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -36,6 +37,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") (e.preventDefault(), setCmd((x) => !x));
+      if ((e.metaKey || e.ctrlKey) && e.key === ";") {
+        e.preventDefault();
+        useTodo.getState().set({ open: !useTodo.getState().open });
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
         useStudy.getState().set({ claudeOpen: !useStudy.getState().claudeOpen });
@@ -78,6 +83,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
         <Pomodoro />
+        <TodoCard />
         <CommandMenu slug={slug} open={cmd} onClose={() => setCmd(false)} />
         <Toaster position="bottom-left" duration={2500} visibleToasts={3} gap={10} />
       </ModuleProvider>
