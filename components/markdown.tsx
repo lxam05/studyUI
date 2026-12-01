@@ -6,6 +6,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
 import { obsidianToMarkdown } from "@/lib/obsidian";
+import { fixMath } from "@/lib/math";
 import type { Item } from "@/lib/types";
 
 export interface StudyLink {
@@ -26,7 +27,7 @@ interface Props {
 
 function MarkdownImpl({ source, slug, items, current, className, obsidian = true, onLink }: Props) {
   const md = useMemo(
-    () => (obsidian ? obsidianToMarkdown(source, slug, items, current) : source),
+    () => (obsidian ? obsidianToMarkdown(source, slug, items, current) : fixMath(source)),
     [source, slug, items, current, obsidian],
   );
   return (

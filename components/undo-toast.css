@@ -1,0 +1,130 @@
+/* The armed face of React Bits' FuseButton, as a toast. */
+.undo-pill {
+  --up-ink: var(--bg);
+  --up-bg: var(--ink);
+  --up-fuse: #f5a524;
+  --up-fuse-h: 1.5px;
+  --up-radius: 22px;
+  --up-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding-left: 18px;
+  border-radius: var(--up-radius);
+  background: var(--up-bg);
+  color: var(--up-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: undo-pill-in 260ms var(--up-ease-out);
+}
+
+@keyframes undo-pill-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+.undo-pill__msg {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.72;
+}
+
+.undo-pill__undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  margin: 0 0 0 12px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-left: 1px solid color-mix(in srgb, var(--up-ink) 16%, transparent);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color 160ms ease,
+    transform 160ms var(--up-ease-out);
+}
+
+.undo-pill__undo:active {
+  transform: scale(0.97);
+}
+
+.undo-pill__undo:focus-visible {
+  background: color-mix(in srgb, var(--up-ink) 12%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .undo-pill__undo:hover {
+    background: color-mix(in srgb, var(--up-ink) 8%, transparent);
+  }
+}
+
+.undo-pill__icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  animation: undo-pill-icon 260ms var(--up-ease-out);
+}
+
+@keyframes undo-pill-icon {
+  from {
+    transform: rotate(-70deg);
+  }
+}
+
+.undo-pill__rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--up-fuse) 60%, transparent));
+}
+
+.undo-pill__rim rect {
+  x: calc(var(--up-fuse-h) / 2);
+  y: calc(var(--up-fuse-h) / 2);
+  width: calc(100% - var(--up-fuse-h));
+  height: calc(100% - var(--up-fuse-h));
+  rx: max(0px, calc(var(--up-radius) - var(--up-fuse-h) / 2));
+  fill: none;
+  stroke: var(--up-fuse);
+  stroke-width: var(--up-fuse-h);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-pill,
+  .undo-pill__icon {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .undo-pill__rim rect {
+    stroke: Highlight;
+  }
+}

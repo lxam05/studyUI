@@ -10,7 +10,7 @@ import { Markdown } from "./markdown";
 import { gradeAnswer, useBridge } from "@/lib/claude";
 import { itemHref, itemShort } from "@/lib/content";
 import { useComposer, useStudy, useView } from "@/lib/store";
-import type { Attempt, Confidence, Quiz, Response, Verdict } from "@/lib/types";
+import type { Attempt, Confidence, Item, Quiz, Response, Verdict } from "@/lib/types";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const CONF = ["Guessing", "Unsure", "Fairly sure", "Certain"] as const;
@@ -81,7 +81,7 @@ export function QuizRunner({ slug, quiz }: { slug: string; quiz: Quiz }) {
         thinking: r.thinking,
         confidence: r.confidence === null ? "not given" : CONF[r.confidence],
       });
-      patch({ verdict: g.verdict, feedback: g.feedback, misconception: g.misconception, gradedBy: "claude" });
+      patch({ verdict: g.verdict, review: { summary: g.summary, gotRight: g.gotRight, gap: g.gap, fix: g.fix }, misconception: g.misconception, gradedBy: "claude" });
     } catch (e) {
       setGradeError(String((e as Error).message));
       patch({ gradedBy: "self" });
@@ -308,13 +308,7 @@ export function QuizRunner({ slug, quiz }: { slug: string; quiz: Quiz }) {
                     ) : (
                       <SelfGrade onGrade={(v) => patch({ verdict: v })} error={gradeError} />
                     )}
-                    {r.feedback && <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{r.feedback}</p>}
-                    {r.misconception && (
-                      <p className="mt-2 text-[13px] text-muted">
-                        <span className="label mr-1.5">Misconception</span>
-                        {r.misconception}
-                      </p>
-                    )}
+                    <Review r={r} slug={slug} items={items} />
                     <div className="mt-4 rounded-[11px] border border-line bg-surface px-4 py-3">
                       <div className="label mb-1.5">Model answer</div>
                       <Markdown source={q.modelAnswer} slug={slug} items={items} obsidian={false} className="prose-notes prose-chat !text-[13.5px]" />
@@ -343,7 +337,7 @@ export function QuizRunner({ slug, quiz }: { slug: string; quiz: Quiz }) {
                     onClick={() => {
                       useStudy.getState().set({ claudeOpen: true });
                       useComposer.getState().set({
-                        autoSend: `I got this ${r.verdict === "partial" ? "partly" : ""} wrong. Question: ${q.prompt}\nMy answer: ${r.answer || q.options?.[r.choice ?? -1] || "(blank)"}\nMy thinking: ${r.thinking || "(none)"}\nRepair the gap one step at a time.`,
+                        autoSend: `I got this ${r.verdict === "partial" ? "partly" : ""} wrong. Question: ${q.prompt}\nMy answer: ${r.answer || q.options?.[r.choice ?? -1] || "(blank)"}\nMy thinking: ${r.thinking || "(none)"}\nExplain where I went wrong in simple, everyday words, one step at a time.`,
                       });
                     }}
                   >
@@ -560,6 +554,50 @@ function Summary({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// Claude's grade, split into parts so it reads at a glance instead of as one block.
+function Review({ r, slug, items }: { r: Response; slug: string; items: Item[] }) {
+  const parts = r.review
+    ? [
+        { label: "What you got right", text: r.review.gotRight, tone: "var(--good)" },
+        { label: "Where it went wrong", text: r.review.gap, tone: "var(--bad)" },
+        { label: "The fix", text: r.review.fix, tone: "var(--accent)" },
+        { label: "The mix-up", text: r.misconception, tone: "var(--warn)" },
+      ].filter((p) => p.text?.trim())
+    : [];
+  const md = (source: string, className: string) => (
+    <Markdown source={source} slug={slug} items={items} obsidian={false} className={`prose-notes prose-chat ${className}`} />
+  );
+  if (!r.review)
+    return (
+      <>
+        {r.feedback && md(r.feedback, "mt-3 !text-[14px] !text-ink-2")}
+        {r.misconception && (
+          <div className="mt-2 text-[13px] text-muted">
+            <span className="label">Misconception</span>
+            {md(r.misconception, "!text-[13px] !text-muted")}
+          </div>
+        )}
+      </>
+    );
+  return (
+    <div className="mt-3">
+      {r.review.summary && md(r.review.summary, "!text-[14.5px] !text-ink")}
+      {parts.length > 0 && (
+        <div className="mt-3 flex flex-col gap-2.5">
+          {parts.map((p) => (
+            <div key={p.label} className="border-l-2 pl-3" style={{ borderColor: p.tone }}>
+              <div className="label mb-0.5" style={{ color: p.tone }}>
+                {p.label}
+              </div>
+              {md(p.text ?? "", "!text-[13.5px] !text-ink-2")}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

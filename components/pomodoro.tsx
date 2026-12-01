@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { EyeOff, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { undoToast } from "./undo-toast";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useStudy } from "@/lib/store";
@@ -379,9 +380,8 @@ export function Pomodoro() {
                     className="icon-btn press size-7"
                     onClick={() => {
                       set({ visible: false });
-                      toast("Timer hidden", {
+                      undoToast("Timer hidden", () => usePomo.getState().set({ visible: true }), {
                         description: running ? "Still running in the background. Bring it back from the sidebar." : "Bring it back from the sidebar.",
-                        action: { label: "Undo", onClick: () => usePomo.getState().set({ visible: true }) },
                       });
                     }}
                     aria-label="Hide timer"

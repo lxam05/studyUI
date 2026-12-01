@@ -18,7 +18,7 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, LayoutGrid, Maximize, Minus, Plus, Sparkles, Wand2 } from "lucide-react";
 import clsx from "clsx";
-import { toast } from "sonner";
+import { undoToast } from "./undo-toast";
 import { useModule, useModules } from "./module-context";
 import { Markdown } from "./markdown";
 import { Sparkbars, fmtSecs } from "./sparkbars";
@@ -218,11 +218,11 @@ function Canvas({ slug }: { slug: string }) {
       if (n.type === "quiz") {
         const q = (n.data as QuizData).quiz;
         st.removeQuiz(q.id);
-        toast("Quiz removed", { description: q.title, action: { label: "Undo", onClick: () => useStudy.getState().restoreQuiz(q) } });
+        undoToast("Quiz removed", () => useStudy.getState().restoreQuiz(q), { description: q.title });
       } else if (n.type === "note") {
         const note = (n.data as NoteData).note;
         st.removeNote(note.id);
-        toast("Note removed", { description: note.title, action: { label: "Undo", onClick: () => useStudy.getState().addNote(note) } });
+        undoToast("Note removed", () => useStudy.getState().addNote(note), { description: note.title });
       }
     }
   }, []);
@@ -292,7 +292,7 @@ function Canvas({ slug }: { slug: string }) {
           onClick={() => {
             const prev = useStudy.getState().positions;
             useStudy.getState().resetPositions(Object.keys(prev).filter((key) => key.startsWith(`${slug}|`)));
-            toast("Tidied this module", { action: { label: "Undo", onClick: () => useStudy.getState().set({ positions: prev }) } });
+            undoToast("Tidied this module", () => useStudy.getState().set({ positions: prev }));
           }}
         >
           <Wand2 size={14} /> Tidy

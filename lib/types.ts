@@ -41,13 +41,21 @@ export interface Question {
 export type Confidence = 0 | 1 | 2 | 3; // guessing, unsure, fairly sure, certain
 export type Verdict = "correct" | "partial" | "incorrect";
 
+export interface GradeReview {
+  summary: string;
+  gotRight: string;
+  gap: string;
+  fix: string;
+}
+
 export interface Response {
   answer: string;
   choice?: number;
   thinking: string;
   confidence: Confidence | null;
   verdict?: Verdict;
-  feedback?: string;
+  feedback?: string; // older grades: one paragraph
+  review?: GradeReview; // newer grades: split into parts
   misconception?: string;
   gradedBy?: "auto" | "claude" | "self";
 }

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowUpRight, Check, Loader2, MessageSquare, RotateCcw, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { undoToast } from "./undo-toast";
 import { useModule } from "./module-context";
 import { checkBlurt, useBridge } from "@/lib/claude";
 import { itemHref, itemShort } from "@/lib/content";
@@ -188,7 +189,7 @@ export function Blurt({ slug }: { slug: string }) {
                     onClick={() => {
                       useStudy.getState().removeBlurt(b.id);
                       if (shownId === b.id) setShownId(null);
-                      toast("Blurt deleted", { action: { label: "Undo", onClick: () => useStudy.getState().saveBlurt(b) } });
+                      undoToast("Blurt deleted", () => useStudy.getState().saveBlurt(b));
                     }}
                   >
                     <Trash2 size={13} />

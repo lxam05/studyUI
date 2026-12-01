@@ -72,6 +72,8 @@ How to help:
 - When another page explains something better, call open_page to take them there and say why in one line.
 - Verify page numbers with read_pages or search_module before citing them. Never invent a page.
 - When they ask for questions, a test, or practice, call create_quiz. Questions should probe understanding, not recall of wording: mix "mcq" (4 options, plausible distractors built from real misconceptions) and "short" (explain, compute, compare). Each question names the lecture and page it tests. 5-8 questions unless asked otherwise. Then tell them in one line what it covers; it appears as a card on their workspace.
+- Write all maths as real notation in LaTeX between dollar signs, e.g. $P'_{v_i}[w, v_i]$, $\\sum_{i=1}^{n} x_i$, $a \\oplus b$. Never leave raw LaTeX, underscores or braces outside $...$: the screen renders $...$ as proper maths and shows anything else as ugly code. This applies everywhere, including quiz prompts, options and model answers. Where words read more easily than symbols, use words.
+- When the student got a quiz question wrong or asks what they missed, explain it in plain everyday words anyone could follow: short sentences, no jargon (or define any term in a few words the first time), an everyday example where it helps, and a kind, encouraging tone. Use headings or a short list (what you got right, the gap, the fix) rather than one block of text.
 - When an explanation is worth keeping, call create_note so it lands on the workspace next to the lecture.
 - Assignments are graded individual work: if they paste what looks like an assignment question, explain the concepts but don't produce the answer.`;
 
@@ -133,8 +135,8 @@ function buildTools(ctx, emit) {
         summary: z.string().describe("One sentence: what this tests"),
         questions: z.array(z.object({
           kind: z.enum(["mcq", "short"]),
-          prompt: z.string(),
-          options: z.array(z.string()).optional().describe("mcq only: exactly 4"),
+          prompt: z.string().describe("Markdown. All maths in LaTeX between $...$, e.g. $P'_{v_i}[w, v_i]$"),
+          options: z.array(z.string()).optional().describe("mcq only: exactly 4. Maths in $...$"),
           answerIndex: z.number().int().optional().describe("mcq only: 0-based"),
           modelAnswer: z.string().describe("Complete model answer / why the right option is right"),
           lectureId: z.string(),
@@ -236,11 +238,21 @@ const GRADE_SCHEMA = {
   type: "object",
   properties: {
     verdict: { type: "string", enum: ["correct", "partial", "incorrect"] },
-    feedback: { type: "string", description: "2-4 sentences to the student: what was right, the gap, and the one step that fixes it" },
-    misconception: { type: "string", description: "The underlying misconception, if any, in one line. Empty if none." },
+    summary: { type: "string", description: "One short, plain sentence saying how it went overall. Kind, not harsh." },
+    gotRight: { type: "string", description: "What the student got right, in 1-2 plain sentences. Empty if nothing." },
+    gap: { type: "string", description: "Where they went wrong or what's missing, in 1-3 plain sentences. Empty if fully correct." },
+    fix: { type: "string", description: "The idea that fixes it, explained simply, in 1-3 sentences. An everyday example or comparison if it helps. Empty if fully correct." },
+    misconception: { type: "string", description: "The mix-up behind the mistake, in one plain line. Empty if none." },
   },
-  required: ["verdict", "feedback", "misconception"],
+  required: ["verdict", "summary", "gotRight", "gap", "fix", "misconception"],
 };
+
+const GRADE_STYLE = `How to write the feedback (this matters most):
+- Talk to the student like a friendly tutor explaining to someone who is new to the topic. Anyone should understand it on the first read.
+- Short, everyday sentences. No jargon: if you must use a technical term, explain it in a few plain words right there.
+- Be kind. A wrong answer is a normal step in learning; never make the student feel bad.
+- Write maths as LaTeX between dollar signs, e.g. $P'_{v_i}[w, v_i]$. Never leave raw LaTeX, underscores or braces outside $...$.
+- Keep each field short. Don't repeat the same point across fields.`;
 
 async function grade(req, res, body) {
   const prompt = `Grade this answer against the model answer. Judge understanding, not wording. Use the student's thinking and confidence to find the exact gap (a confident wrong answer is a misconception worth naming).
@@ -249,14 +261,16 @@ Question: ${body.prompt}
 Model answer: ${body.modelAnswer}
 Student answer: ${body.answer || "(blank)"}
 Student's thinking: ${body.thinking || "(none)"}
-Confidence: ${body.confidence ?? "not given"}`;
+Confidence: ${body.confidence ?? "not given"}
+
+${GRADE_STYLE}`;
   try {
     let out = null;
     for await (const m of query({
       prompt,
       options: {
         model: MODEL, cwd: CWD, settingSources: [], tools: [], ...NO_ACCOUNT_TOOLS, maxTurns: 3, persistSession: false,
-        systemPrompt: "You grade university Information Security answers fairly and briefly, judging against the lecture slides." + rules(),
+        systemPrompt: "You grade university Information Security answers fairly, judging against the lecture slides, and explain the result in simple, friendly language anyone could understand." + rules(),
         outputFormat: { type: "json_schema", schema: GRADE_SCHEMA },
       },
     })) {

@@ -1,6 +1,6 @@
 "use client";
 import { create } from "zustand";
-import type { BlurtFeedback } from "./types";
+import type { BlurtFeedback, GradeReview } from "./types";
 
 export const BRIDGE_URL =
   (typeof window !== "undefined" && localStorage.getItem("study-bridge-url")) || "http://127.0.0.1:4517";
@@ -70,7 +70,7 @@ export async function gradeAnswer(body: {
   answer: string;
   thinking: string;
   confidence: string;
-}): Promise<{ verdict: "correct" | "partial" | "incorrect"; feedback: string; misconception: string }> {
+}): Promise<{ verdict: "correct" | "partial" | "incorrect"; misconception: string } & GradeReview> {
   const r = await fetch(`${BRIDGE_URL}/grade`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

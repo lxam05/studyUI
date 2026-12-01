@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef } from "react";
-import { ChevronRight, LayoutDashboard, LayoutGrid, ListChecks, Moon, PanelLeft, PenLine, Search, Sun, Upload, Monitor } from "lucide-react";
+import { LayoutDashboard, LayoutGrid, Moon, PanelLeft, Search, Sun, Upload, Monitor } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { CheckListIcon, DashboardSquare01Icon, GridViewIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import BranchedMenu, { type BranchedMenuChild, type BranchedMenuItem } from "./branched-menu";
 import clsx from "clsx";
 import { toast } from "sonner";
-import { AnimatePresence, motion } from "motion/react";
 import { useModule, useModules } from "./module-context";
 import { StudyLogo } from "./icons";
 import { DOCK_ID, PomodoroToggle, usePomo } from "./pomodoro";
@@ -50,17 +52,17 @@ export function Sidebar({ slug }: { slug: string }) {
 
   // Everything listed under a module, so the same list works for any module, open or not.
   const moduleLinks = (m: ModuleData) => {
-    const rows: { group: "Lectures" | "Practice"; href: string; title: string; icon: React.ReactNode; active: boolean; pct: number | null }[] = [];
+    const rows: { group: "Lectures" | "Practice"; href: string; title: string; icon: BranchedMenuChild["icon"]; active: boolean; pct: number | null }[] = [];
     for (const l of m.items.filter((i) => i.kind === "lecture")) {
       const href = itemHref(m.slug, l);
       rows.push({ group: "Lectures", href, title: l.title, active: path === href.split("?")[0], pct: pct(m.slug, l),
-        icon: <span className="font-mono text-[10px] text-faint">{itemShort(l).replace(/^[LW]/, "")}</span> });
+        icon: <span className="grid w-4 place-items-center font-mono text-[10px] text-faint">{itemShort(l).replace(/^[LW]/, "")}</span> });
     }
-    rows.push({ group: "Practice", href: `/m/${m.slug}/blurt`, title: "Blurt what you know", active: path === `/m/${m.slug}/blurt`, pct: null, icon: <PenLine size={14} /> });
+    rows.push({ group: "Practice", href: `/m/${m.slug}/blurt`, title: "Blurt what you know", active: path === `/m/${m.slug}/blurt`, pct: null, icon: PencilEdit02Icon });
     for (const e of m.items.filter((i) => i.kind === "exam")) {
       const href = itemHref(m.slug, e);
       rows.push({ group: "Practice", href, title: e.title, active: path === href, pct: null,
-        icon: <span className="font-mono text-[10px] text-faint">{itemShort(e).slice(0, 4)}</span> });
+        icon: <span className="grid w-4 place-items-center font-mono text-[9px] text-faint">{itemShort(e).slice(0, 4)}</span> });
     }
     allQuizzes
       .filter((q) => q.slug === m.slug)
@@ -68,7 +70,7 @@ export function Sidebar({ slug }: { slug: string }) {
       .reverse()
       .forEach((q) => {
         const href = `/m/${m.slug}/quiz/${q.id}`;
-        rows.push({ group: "Practice", href, title: q.title, active: path === href, pct: null, icon: <ListChecks size={14} /> });
+        rows.push({ group: "Practice", href, title: q.title, active: path === href, pct: null, icon: CheckListIcon });
       });
     return rows;
   };
@@ -100,6 +102,40 @@ export function Sidebar({ slug }: { slug: string }) {
       toast.error("Couldn’t read that PDF", { id: t, description: String((e as Error).message) });
     }
   }
+
+  // The menu: Dashboard on its own, then each module folding open to its overview,
+  // lectures and practice. Values are the hrefs, so the active row follows the URL.
+  const menuItems: BranchedMenuItem[] = [
+    { value: "/m/dashboard", label: <span className="flex items-center gap-2"><HugeiconsIcon icon={DashboardSquare01Icon} size={15} strokeWidth={1.8} /> Dashboard</span> },
+    ...mods.map((m): BranchedMenuItem => {
+      const done = modulePct(m);
+      return {
+        value: m.slug,
+        label: (
+          <span className="flex min-w-0 items-center gap-2 pr-1">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate leading-tight">{m.title}</span>
+              <span className="block font-mono text-[9.5px] font-normal tracking-[0.04em] text-faint">{m.code}</span>
+            </span>
+            {done > 0 && <Ring value={done} />}
+          </span>
+        ),
+        children: [
+          { value: `/m/${m.slug}`, label: "Overview", icon: GridViewIcon },
+          ...moduleLinks(m).map((l) => ({
+            value: l.href,
+            label: l.title,
+            title: l.title,
+            icon: l.icon,
+            suffix: l.pct !== null && l.pct > 0 ? <Ring value={l.pct} /> : undefined,
+          })),
+        ],
+      };
+    }),
+  ];
+  const openSections = mods.flatMap((m, i) => ((moduleOpen[m.slug] ?? m.slug === slug) ? [i + 1] : []));
+  const allValues = menuItems.flatMap((it) => (it.children ? it.children.map((c) => c.value) : [it.value!]));
+  const activeValue = allValues.find((v) => v.split("?")[0] === path) ?? "";
 
   if (collapsed)
     return (
@@ -161,96 +197,32 @@ export function Sidebar({ slug }: { slug: string }) {
         </button>
       </div>
 
-      <nav className="scroll-thin flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4 pt-2">
-        <div className="pb-3">
-          <NavLink href="/m/dashboard" active={path === "/m/dashboard"} icon={<LayoutDashboard size={14} />}>
-            <span className="min-w-0 flex-1 truncate">Dashboard</span>
-          </NavLink>
-        </div>
-        <div className="label flex items-center justify-between px-2 pb-1.5">
+      <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4 pt-2">
+        <div className="label flex items-center justify-between px-0.5 pb-1">
           Modules <span className="num">{mods.length}</span>
         </div>
-        {mods.map((m) => {
-          const current = m.slug === slug;
-          const open = moduleOpen[m.slug] ?? current;
-          const done = modulePct(m);
-          const links = moduleLinks(m);
-          // Collapsed but you're inside it: keep where you are in view.
-          const here = current && !open ? links.find((l) => l.active) : undefined;
-          return (
-            <div key={m.slug}>
-              <div
-                className={clsx(
-                  "press relative flex h-9 items-center rounded-[8px] text-[13px] transition-colors",
-                  current && path === `/m/${m.slug}` ? "bg-surface text-ink shadow-[var(--shadow-1)] ring-1 ring-line" : current ? "text-ink" : "text-ink-2 hover:bg-sunken hover:text-ink",
-                )}
-              >
-                <button
-                  className="grid h-full w-7 shrink-0 place-items-center rounded-l-[8px] text-faint hover:text-ink"
-                  onClick={() => toggleModule(m.slug, !open)}
-                  aria-label={open ? `Collapse ${m.title}` : `Expand ${m.title}`}
-                  aria-expanded={open}
-                >
-                  <ChevronRight size={13} className={clsx("transition-transform duration-200", open && "rotate-90")} />
-                </button>
-                <Link href={`/m/${m.slug}`} onClick={() => toggleModule(m.slug, !open)} className="flex h-full min-w-0 flex-1 items-center gap-2.5 pr-2">
-                  <span className="min-w-0 flex-1">
-                    <span className={clsx("block truncate leading-tight", current && "font-medium")}>{m.title}</span>
-                    <span className="block font-mono text-[9.5px] tracking-[0.04em] text-faint">{m.code}</span>
-                  </span>
-                  {done > 0 && <Ring value={done} />}
-                </Link>
-              </div>
-              <AnimatePresence initial={false}>
-                {here && (
-                  <motion.div
-                    key="here"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1, transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] } }}
-                    exit={{ height: 0, opacity: 0, transition: { duration: 0.12 } }}
-                    className="overflow-hidden"
-                  >
-                    <div className="ml-[13px] border-l border-line py-1 pl-2">
-                      <NavLink href={here.href} active icon={here.icon}>
-                        <span className="min-w-0 flex-1 truncate" title="You're here">{here.title}</span>
-                      </NavLink>
-                    </div>
-                  </motion.div>
-                )}
-                {open && (
-                  <motion.div
-                    key="items"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1, transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }}
-                    exit={{ height: 0, opacity: 0, transition: { duration: 0.18, ease: [0.7, 0, 0.84, 0] } }}
-                    className="overflow-hidden"
-                  >
-                    <div className="ml-[13px] flex flex-col gap-3 border-l border-line pb-3 pl-2 pt-1.5">
-                      {(["Lectures", "Practice"] as const).map((group) => {
-                        const rows = links.filter((l) => l.group === group);
-                        if (!rows.length) return null;
-                        return (
-                          <div key={group}>
-                            <div className="label flex items-center justify-between px-2 pb-1">
-                              {group} {group === "Lectures" && <span className="num">{rows.length}</span>}
-                            </div>
-                            {rows.map((l) => (
-                              <NavLink key={l.href} href={l.href} active={l.active} icon={l.icon}>
-                                <span className="min-w-0 flex-1 truncate">{l.title}</span>
-                                {l.pct !== null && l.pct > 0 && <Ring value={l.pct} />}
-                              </NavLink>
-                            ))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
-      </nav>
+        <BranchedMenu
+          className="branched-menu--fill"
+          items={menuItems}
+          open={openSections}
+          active={activeValue}
+          onToggle={(i, isOpen) => {
+            const m = mods[i - 1];
+            if (m) toggleModule(m.slug, isOpen);
+          }}
+          onSelect={(value) => router.push(value)}
+          color="var(--ink)"
+          accentColor="var(--ink)"
+          lineColor="var(--line-2)"
+          width={224}
+          rowHeight={32}
+          indent={34}
+          trunk={10}
+          radius={8}
+          lineWidth={1.5}
+          fontSize={13}
+        />
+      </div>
 
       <div className="flex items-center gap-1 border-t border-line p-3">
         <input ref={fileRef} type="file" accept="application/pdf" hidden onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])} />
@@ -268,21 +240,6 @@ export function Sidebar({ slug }: { slug: string }) {
         </button>
       </div>
     </aside>
-  );
-}
-
-function NavLink({ href, active, icon, children }: { href: string; active: boolean; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={clsx(
-        "press relative flex h-8 items-center gap-2.5 rounded-[8px] px-2 text-[13px] transition-colors",
-        active ? "bg-surface text-ink shadow-[var(--shadow-1)] ring-1 ring-line" : "text-ink-2 hover:bg-sunken hover:text-ink",
-      )}
-    >
-      <span className="grid w-5 shrink-0 place-items-center text-muted">{icon}</span>
-      {children}
-    </Link>
   );
 }
 

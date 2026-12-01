@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUp, Check, Copy, CornerDownRight, FileText, History, ListChecks, MessageSquare, Plus, Quote, Square, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { undoToast } from "./undo-toast";
 import { useModule } from "./module-context";
 import { Markdown } from "./markdown";
 import { ClaudeMark } from "./icons";
@@ -348,16 +349,14 @@ export function ClaudePanel({ slug }: { slug: string }) {
                     newChat(slug);
                     setShowHistory(false);
                     if (hadMessages)
-                      toast("Started a new chat", {
-                        description: "The last one is saved under past chats.",
-                        action: {
-                          label: "Undo",
-                          onClick: () => {
-                            const last = useStudy.getState().chatHistory[slug]?.[0];
-                            if (last) openChat(slug, last.id);
-                          },
+                      undoToast(
+                        "Started a new chat",
+                        () => {
+                          const last = useStudy.getState().chatHistory[slug]?.[0];
+                          if (last) openChat(slug, last.id);
                         },
-                      });
+                        { description: "The last one is saved under past chats." },
+                      );
                   }}
                 >
                   <Plus size={16} />
@@ -722,13 +721,11 @@ function ChatHistory({ slug, onPick, onClose }: { slug: string; onPick: (id: str
                 title="Delete chat"
                 onClick={() => {
                   useStudy.getState().deleteChat(slug, c.id);
-                  toast("Chat deleted", {
-                    description: chatTitle(c).slice(0, 60),
-                    action: {
-                      label: "Undo",
-                      onClick: () => useStudy.setState((s) => ({ chatHistory: { ...s.chatHistory, [slug]: [c, ...(s.chatHistory[slug] ?? [])].sort((a, b) => b.at - a.at) } })),
-                    },
-                  });
+                  undoToast(
+                    "Chat deleted",
+                    () => useStudy.setState((s) => ({ chatHistory: { ...s.chatHistory, [slug]: [c, ...(s.chatHistory[slug] ?? [])].sort((a, b) => b.at - a.at) } })),
+                    { description: chatTitle(c).slice(0, 60) },
+                  );
                 }}
               >
                 <Trash2 size={13} />
