@@ -1,8 +1,10 @@
 /* The armed face of React Bits' FuseButton, as a toast. */
 .undo-pill {
-  --up-ink: var(--bg);
-  --up-bg: var(--ink);
-  --up-fuse: #f5a524;
+  /* Follows the app theme: the same surface and ink as the rest of the UI. */
+  --up-ink: var(--ink);
+  --up-bg: var(--surface);
+  /* Amber, pulled a little toward the ink so it holds up on a white pill too. */
+  --up-fuse: color-mix(in srgb, #f5a524 82%, var(--ink));
   --up-fuse-h: 1.5px;
   --up-radius: 22px;
   --up-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -21,7 +23,9 @@
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.01em;
-  box-shadow: var(--shadow-lift);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--shadow-lift);
   overflow: hidden;
   isolation: isolate;
   user-select: none;
@@ -42,7 +46,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.72;
+  color: var(--ink-2);
 }
 
 .undo-pill__undo {
