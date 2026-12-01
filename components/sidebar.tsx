@@ -123,7 +123,7 @@ export function Sidebar({ slug }: { slug: string }) {
         children: [
           { value: `/m/${m.slug}`, label: "Overview", icon: GridViewIcon },
           ...moduleLinks(m).map((l, k, all) => ({
-            gapBefore: l.group !== (k === 0 ? "Lectures" : all[k - 1].group),
+            group: k === 0 || l.group !== all[k - 1].group ? l.group : undefined,
             value: l.href,
             label: l.title,
             title: l.title,

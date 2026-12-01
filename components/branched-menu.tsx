@@ -14,8 +14,8 @@ export interface BranchedMenuChild {
   title?: string;
   icon?: IconSvgElement | ReactNode;
   suffix?: ReactNode;
-  /** Starts a new group: leaves a gap above this row. */
-  gapBefore?: boolean;
+  /** Starts a new group: a small header is shown above this row. */
+  group?: string;
 }
 export interface BranchedMenuItem {
   value?: string;
@@ -50,7 +50,7 @@ interface Props {
 
 const PAD = 6;
 const MARK = 16;
-const GROUP_GAP = 14;
+const GROUP_GAP = 26;
 
 const renderIcon = (icon: BranchedMenuChild["icon"]) =>
   isValidElement(icon) ? icon : <HugeiconsIcon icon={icon as IconSvgElement} size={16} strokeWidth={1.8} />;
@@ -141,7 +141,7 @@ export default function BranchedMenu({
   const r = Math.min(radius, rowHeight / 2 - 2);
   const endX = indent - 8;
   // Extra space above row k from the group gaps at or before it.
-  const gapsTo = (kids: BranchedMenuChild[], k: number) => kids.slice(1, k + 1).filter((c) => c.gapBefore).length * GROUP_GAP;
+  const gapsTo = (kids: BranchedMenuChild[], k: number) => kids.slice(0, k + 1).filter((c) => c.group).length * GROUP_GAP;
   const pathsFor = (kids: BranchedMenuChild[]) => {
     const rowY = (k: number) => PAD + k * rowHeight + gapsTo(kids, k) + rowHeight / 2;
     return {
@@ -215,13 +215,17 @@ export default function BranchedMenu({
                         />
                       ))}
                     </svg>
-                    {kids.map((kid) => (
+                    {kids.map((kid) => [
+                      kid.group ? (
+                        <div key={`g-${kid.value}`} className="branched-menu__group" aria-hidden="true">
+                          {kid.group}
+                        </div>
+                      ) : null,
                       <button
                         key={kid.value}
                         type="button"
                         className="branched-menu__item"
                         title={kid.title}
-                        style={kid.gapBefore ? { marginTop: GROUP_GAP } : undefined}
                         aria-current={kid.value === active ? "true" : undefined}
                         data-active={kid.value === active ? "" : undefined}
                         tabIndex={isOpen ? 0 : -1}
@@ -234,8 +238,8 @@ export default function BranchedMenu({
                         ) : null}
                         <span className="branched-menu__label">{kid.label}</span>
                         {kid.suffix ? <span className="branched-menu__suffix">{kid.suffix}</span> : null}
-                      </button>
-                    ))}
+                      </button>,
+                    ])}
                   </div>
                 </div>
               </div>

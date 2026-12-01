@@ -187,6 +187,20 @@
   font-weight: 500;
 }
 
+.branched-menu__group {
+  display: flex;
+  align-items: flex-end;
+  height: 26px;
+  padding: 0 0 5px var(--bm-indent);
+  box-sizing: border-box;
+  color: color-mix(in srgb, var(--bm-ink) 42%, transparent);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .branched-menu__icon {
   display: inline-flex;
   flex: none;
