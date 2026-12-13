@@ -365,8 +365,8 @@
       "pageCount": 0,
       "tags": [
         "lab",
-        "text-mining",
-        "needs-official-check"
+        "text-classification",
+        "knn"
       ],
       "covers": [
         "l10"
@@ -386,8 +386,7 @@
       "tags": [
         "lab",
         "time-series",
-        "pandas",
-        "needs-official-check"
+        "pandas"
       ],
       "covers": [
         "l11"

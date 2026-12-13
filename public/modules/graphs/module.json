@@ -222,6 +222,31 @@
       "objectives": []
     },
     {
+      "id": "w12",
+      "kind": "lecture",
+      "name": "GA W12 - Midterm Review",
+      "title": "Midterm Review",
+      "number": 12,
+      "short": "W12",
+      "label": "Week 12",
+      "pdf": "12-midterm-review.pdf",
+      "pageCount": 56,
+      "tags": [
+        "exam-prep",
+        "bfs",
+        "scc",
+        "stable-matching",
+        "shortest-paths"
+      ],
+      "covers": [],
+      "objectives": [
+        "Run BFS and test bipartiteness by hand, in the format the markers want.",
+        "Find SCCs with Kosaraju's algorithm.",
+        "Explain why pairing without two sides (stable roommates) may never terminate.",
+        "Spot a one-directional correctness proof and write a linear-time distance verifier."
+      ]
+    },
+    {
       "id": "t1",
       "kind": "exam",
       "name": "GA T1 - Asymptotic Analysis",
@@ -372,8 +397,7 @@
       "pdf": "tutorial10_apsp.pdf",
       "pageCount": 3,
       "tags": [
-        "shortest-paths",
-        "solutions-pending"
+        "shortest-paths"
       ],
       "covers": [
         "w08"
@@ -390,9 +414,7 @@
       "label": "Tutorial 11",
       "pdf": "tutorial_np_hardness.pdf",
       "pageCount": 1,
-      "tags": [
-        "solutions-pending"
-      ],
+      "tags": [],
       "covers": [
         "w09"
       ],
@@ -408,11 +430,27 @@
       "label": "Tutorial 12",
       "pdf": "tutorial_approx.pdf",
       "pageCount": 1,
-      "tags": [
-        "solutions-pending"
-      ],
+      "tags": [],
       "covers": [
         "w10"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t13",
+      "kind": "exam",
+      "name": "GA T13 - Max Flow",
+      "title": "Max Flow",
+      "number": 13,
+      "short": "T13",
+      "label": "Tutorial 13",
+      "pdf": "tutorial_11_max_flow.pdf",
+      "pageCount": 1,
+      "tags": [
+        "max-flow"
+      ],
+      "covers": [
+        "w11"
       ],
       "objectives": []
     }

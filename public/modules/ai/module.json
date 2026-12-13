@@ -443,6 +443,32 @@
       ]
     },
     {
+      "id": "exam-template",
+      "kind": "exam",
+      "name": "Exam Template",
+      "title": "Exam Template",
+      "number": 0,
+      "short": "ET",
+      "label": "Sample exam",
+      "pdf": "COMP30030 ExamTemplate.pdf",
+      "pageCount": 5,
+      "tags": [
+        "exam",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l03",
+        "l05",
+        "l06",
+        "l08",
+        "l11",
+        "l14",
+        "l19",
+        "l20"
+      ],
+      "objectives": []
+    },
+    {
       "id": "in-class-quiz-1",
       "kind": "exam",
       "name": "In-class Quiz 1",

@@ -1,67 +1,66 @@
 # DS Lab 08
 
 > [!info] Source
-> Tasks: [[Lab 08 Tasks.ipynb]]. Covers: [[DS L10 - Text Mining]]
+> Tasks: [[Lab 08 Tasks.ipynb]]. Official solutions: [[Lab 08 Tasks - Solutions.ipynb]]. Data: [[social-media.tsv]].
+> Covers: [[DS L10 - Text Mining]]
 
-> [!warning] Answers not official, not run
-> Lab 08's solutions aren't on Brightspace yet. These drafts follow [[DS Lab 07]]'s style, but haven't been run. Replace them with the official notebook when it's posted, and change `solutions` above.
-
-Classify social media posts as English or not. Target column `English`: 1 is English, 0 is another language.
+Classify social media posts as English or not (a subset of the UMass Global English on Twitter dataset). Target column `English`: 1 is English, 0 is another language.
 
 ## Task 1: Preprocessing
 
-Read `social-media.tsv`, indexed by `Id`. Count posts per class. Build document vectors with a simple `CountVectorizer`, using the standard tokenizer. **Don't use stop-words**, as common words may be useful for detecting language.
+Read `social-media.tsv`, indexed by the post ID. Count posts per class. Build document vectors with the standard tokenizer and a simple `CountVectorizer`. **Don't use stop-words**: common words help detect language.
 
-> [!tip]- Draft (not official)
+> [!success]- Answer (official)
 > ```python
 > import pandas as pd
-> from sklearn.feature_extraction.text import CountVectorizer
->
-> df = pd.read_csv("social-media.tsv", sep="\t", index_col="Id")
-> df["English"].value_counts()
->
-> # check the actual text column name first, e.g. with df.columns
-> documents = df["Tweet"]
+> df = pd.read_csv("social-media.tsv", sep="\t").set_index("ID")
 > target = df["English"]
+> target.value_counts()
 >
-> vectorizer = CountVectorizer()
-> X = vectorizer.fit_transform(documents)
+> from sklearn.feature_extraction.text import CountVectorizer
+> vectorizer = CountVectorizer(min_df=10, stop_words=None)
+> X = vectorizer.fit_transform(df["Content"])
 > print(X.shape)
+> terms = vectorizer.get_feature_names_out()
+> print(f"Vocabulary has {len(terms)} distinct terms")
 > ```
+> Note the column is `ID` (the task text says "Id"), and `min_df=10` drops terms in fewer than 10 posts.
 
 ## Task 2: Train/test
 
-KNN with 3 neighbours on a 70/30 split, and report accuracy. Repeat with a different split. Same accuracy?
+kNN with 3 neighbours, 70/30 split, accuracy. Repeat with another split: same accuracy?
 
-> [!tip]- Draft (not official)
+> [!success]- Answer (official)
 > ```python
 > from sklearn.model_selection import train_test_split
 > from sklearn.neighbors import KNeighborsClassifier
 > from sklearn.metrics import accuracy_score
 >
-> def evaluate():
->     train_docs, test_docs, train_y, test_y = train_test_split(documents, target, test_size=0.3)
->     vectorizer = CountVectorizer()
->     train_X = vectorizer.fit_transform(train_docs)
->     test_X = vectorizer.transform(test_docs)
->     model = KNeighborsClassifier(n_neighbors=3)
->     model.fit(train_X, train_y)
->     return accuracy_score(test_y, model.predict(test_X))
->
-> print(evaluate())
-> print(evaluate())
+> data_train, data_test, target_train, target_test = train_test_split(X, target, test_size=0.3)
+> model = KNeighborsClassifier(n_neighbors=3)
+> model.fit(data_train, target_train)
+> predicted = model.predict(data_test)
+> print(f"Accuracy = {accuracy_score(target_test, predicted):.4f}")
 > ```
-> You should expect the two to differ, because each random split is different. This motivates Task 3.
+> Run the split and fit again and the accuracy changes, because the random split changes.
 
 ## Task 3: Cross-validation
 
-5-fold CV with kNN. Report per-fold accuracy, and the average.
+5-fold cross-validation of the same kNN. Accuracy per fold and the mean.
 
-> [!tip]- Draft (not official)
+> [!success]- Answer (official)
 > ```python
 > from sklearn.model_selection import cross_val_score
 > model = KNeighborsClassifier(n_neighbors=3)
-> scores = cross_val_score(model, X, target, cv=5, scoring="accuracy")
-> print(scores)
-> print(f"Mean accuracy: {scores.mean():.3f}")
+> acc_scores = cross_val_score(model, X, target, cv=5, scoring="accuracy")
+> s_acc = pd.Series(acc_scores, index=[f"Fold {i}" for i in range(1, len(acc_scores)+1)])
+> s_acc
+> print(f"Mean accuracy: {s_acc.mean():.4f}")
 > ```
+> Cross-validation gives a more robust estimate than one random split.
+
+## Check yourself
+
+- [ ] Why keep stop-words for language detection?
+- [ ] What does `min_df=10` do to the vocabulary size?
+- [ ] Why does a single train/test split give a different accuracy each run?

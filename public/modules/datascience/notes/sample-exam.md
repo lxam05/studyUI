@@ -5,6 +5,8 @@
 
 ## Exam rules
 
+- **Friday 11 December, 16:30-18:30**, CS building B002/B003. Bring a laptop with Python installed. See [[COMP30760 - Exam Autumn 202627 - Overview.pdf]].
+- Topics: any lecture or lab, **except web APIs and HTML scraping**.
 - Three tasks, equal marks, one Jupyter notebook using the provided template.
 - **2 hours.** Use Markdown cells to briefly explain your work.
 - **Open book:** module material and internet resources are allowed.
