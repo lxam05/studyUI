@@ -30,8 +30,8 @@
       "number": 1,
       "short": "L01",
       "label": "Lecture 01",
-      "pdf": null,
-      "pageCount": 0,
+      "pdf": "comp30940-introduction.pdf",
+      "pageCount": 22,
       "tags": [
         "foundations"
       ],
@@ -235,6 +235,31 @@
       ]
     },
     {
+      "id": "l10",
+      "kind": "lecture",
+      "name": "IS L10 - Real-World Protocols",
+      "title": "Real-World Protocols",
+      "number": 10,
+      "short": "L10",
+      "label": "Lecture 10",
+      "pdf": "comp30940-protocols-2-1.pdf",
+      "pageCount": 26,
+      "tags": [
+        "security-protocols",
+        "ssh",
+        "tls",
+        "ipsec"
+      ],
+      "covers": [],
+      "objectives": [
+        "Walk through the simplified SSH public-key handshake and say why a man in the middle fails.",
+        "Explain trust on first use (TOFU).",
+        "Walk through the simplified SSL/TLS handshake, including how the session key and its six parameters are derived.",
+        "Explain why SSL normally authenticates only the server, and how a CA stops a man in the middle.",
+        "Compare SSL/TLS with IPSec."
+      ]
+    },
+    {
       "id": "t1",
       "kind": "exam",
       "name": "IS T1 - Tutorial I",
@@ -268,6 +293,122 @@
       "covers": [
         "l05",
         "l06"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "t3",
+      "kind": "exam",
+      "name": "IS T3 - Tutorial III",
+      "title": "Tutorial III",
+      "number": 3,
+      "short": "T3",
+      "label": "Tutorial 3",
+      "pdf": "tutorial-3.pdf",
+      "pageCount": 10,
+      "tags": [],
+      "covers": [
+        "l07",
+        "l08",
+        "l09"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "2022-exam",
+      "kind": "exam",
+      "name": "IS 2022 Exam",
+      "title": "2022 Exam",
+      "number": 0,
+      "short": "2022E",
+      "label": "Sample exam",
+      "pdf": "comp30940-2022-exam.pdf",
+      "pageCount": 5,
+      "tags": [
+        "exam",
+        "past-paper",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l03",
+        "l04",
+        "l05",
+        "l06",
+        "l07",
+        "l09",
+        "l10"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "2023-exam",
+      "kind": "exam",
+      "name": "IS 2023 Exam",
+      "title": "2023 Exam",
+      "number": 0,
+      "short": "2023E",
+      "label": "Sample exam",
+      "pdf": "comp30940-2023-exam.pdf",
+      "pageCount": 4,
+      "tags": [
+        "exam",
+        "past-paper",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l04",
+        "l05",
+        "l06",
+        "l07",
+        "l09"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "2024-exam",
+      "kind": "exam",
+      "name": "IS 2024 Exam",
+      "title": "2024 Exam",
+      "number": 0,
+      "short": "2024E",
+      "label": "Sample exam",
+      "pdf": "comp30940-2024-exam.pdf",
+      "pageCount": 4,
+      "tags": [
+        "exam",
+        "past-paper",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l04",
+        "l05",
+        "l06",
+        "l07",
+        "l09"
+      ],
+      "objectives": []
+    },
+    {
+      "id": "2025-26-exam",
+      "kind": "exam",
+      "name": "IS 2025-26 Exam",
+      "title": "2025-26 Exam",
+      "number": 0,
+      "short": "2025-26E",
+      "label": "Sample exam",
+      "pdf": "comp30940-2025-26-exam.pdf",
+      "pageCount": 5,
+      "tags": [
+        "exam",
+        "past-paper",
+        "needs-official-check"
+      ],
+      "covers": [
+        "l04",
+        "l05",
+        "l06",
+        "l07",
+        "l09"
       ],
       "objectives": []
     }
